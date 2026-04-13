@@ -1,0 +1,523 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model activity {
+  id        Int       @id @default(autoincrement())
+  createdAt DateTime? @db.DateTime(0)
+  interface String?   @db.VarChar(32)
+  initiator String?   @db.VarChar(100)
+  message   String?   @db.Text
+  debugInfo String?   @db.MediumText
+}
+
+model clients_reports_query {
+  id            Int      @id @default(autoincrement()) @db.UnsignedInt
+  name          String?  @db.Text
+  sqlContent    String?  @db.Text
+  createdAt     DateTime @default(now()) @db.DateTime(0)
+  updatedAt     DateTime @default(now()) @db.DateTime(0)
+  active        String?  @db.Text
+  description   String   @db.VarChar(250)
+  imageLocation String   @db.VarChar(225)
+}
+
+model cs_fully_migrated {
+  db_id        Int    @id @default(autoincrement())
+  account_name String @db.VarChar(255)
+  ct_pid       String @db.VarChar(255)
+  cs_pid       String @db.VarChar(255)
+}
+
+model csb_access {
+  id          Int     @id @default(autoincrement())
+  username    String? @db.VarChar(255)
+  dashboardId String? @db.VarChar(100)
+}
+
+model csb_projects {
+  id            Int       @id @default(autoincrement())
+  beginDate     DateTime? @db.Date
+  projectId     String?   @db.VarChar(8)
+  projectName   String?   @db.VarChar(100)
+  userArn       String?   @db.VarChar(100)
+  dashboardId   String?   @db.VarChar(100)
+  dashboardName String?   @db.VarChar(255)
+  region        String?   @db.VarChar(16)
+  brandLogo     String?   @db.VarChar(255)
+  hidden        Boolean?  @default(false)
+}
+
+model csx_static_data {
+  key   String @id @db.VarChar(100)
+  value Bytes? @db.Blob
+}
+
+model custom_dashboards {
+  id            Int     @id @default(autoincrement())
+  customerName  String? @db.VarChar(255)
+  projectId     String? @db.VarChar(8)
+  userArn       String? @db.VarChar(100)
+  dashboardName String? @db.VarChar(255)
+  dashboardId   String? @db.VarChar(100)
+  region        String? @db.VarChar(16)
+}
+
+model da_reports {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  username    String?   @db.VarChar(255)
+  reportId    String?   @db.VarChar(255)
+  queryId     Int?      @db.UnsignedInt
+  inputParams String?   @db.Text
+  timestamp   DateTime? @default(now()) @db.Timestamp(0)
+  status      String?   @db.Text
+  createdAt   DateTime? @db.DateTime(0)
+  updatedAt   DateTime? @db.DateTime(0)
+  payload     String?   @db.Text
+  projectId   Int?
+  projectName String?   @db.Text
+  region      String?   @db.VarChar(12)
+  startTime   String?   @db.VarChar(100)
+  endTime     String?   @db.VarChar(100)
+
+  query da_reports_query? @relation(fields: [queryId], references: [id], map: "da_reports_query_FK", onUpdate: Cascade, onDelete: SetNull)
+}
+
+model da_reports_query {
+  id            Int      @id @default(autoincrement()) @db.UnsignedInt
+  name          String?  @db.Text
+  sqlContent    String?  @db.Text
+  createdAt     DateTime @default(now()) @db.DateTime(0)
+  updatedAt     DateTime @default(now()) @db.DateTime(0)
+  active        String?  @db.Text
+  description   String   @db.VarChar(250)
+  imageLocation String   @db.VarChar(225)
+
+  reports da_reports[]
+}
+
+model dhi_projects {
+  id           Int      @id @default(autoincrement())
+  customerName String?  @db.VarChar(255)
+  customerId   String?  @db.VarChar(8)
+  userArn      String?  @db.VarChar(100)
+  dashboardId  String?  @db.VarChar(100)
+  region       String?  @db.VarChar(16)
+  approved     Boolean?
+  version      Int      @default(2)
+}
+
+model error_reporting_config {
+  id                Int       @id @default(autoincrement())
+  username          String?   @db.VarChar(255)
+  reportId          String?   @unique(map: "error_reporting_config_UN") @db.VarChar(255)
+  reportName        String?   @db.Text
+  reportDescription String?   @db.Text
+  projectId         Int?
+  startDate         String?   @db.VarChar(100)
+  endDate           String?   @db.VarChar(100)
+  deviceId          String?   @db.VarChar(12)
+  region            String?   @db.VarChar(12)
+  status            String?   @db.Text
+  createdAt         DateTime? @db.DateTime(0)
+  updatedAt         DateTime? @db.DateTime(0)
+}
+
+model error_reporting_result {
+  id            Int       @id @default(autoincrement())
+  createdAt     DateTime? @db.DateTime(0)
+  updatedAt     DateTime? @db.DateTime(0)
+  reportId      String?   @db.VarChar(255)
+  username      String?   @db.VarChar(255)
+  taskId        String?   @db.VarChar(255)
+  S3BucketName  String?   @db.Text
+  s3CSVFileKey  String?   @db.Text
+  s3JSONFileKey String?   @db.Text
+}
+
+model file_info {
+  id              Int      @id @default(autoincrement()) @db.UnsignedInt
+  fileCategory    String   @db.VarChar(225)
+  fileDescription String   @db.VarChar(225)
+  pageName        String   @db.VarChar(225)
+  urlSlug         String   @unique(map: "file_info_urlSlug_UN") @db.VarChar(225)
+  s3Bucket        String   @db.VarChar(225)
+  username        String   @db.VarChar(225)
+  status          String?  @db.Text
+  createdAt       DateTime @default(now()) @db.DateTime(0)
+  updatedAt       DateTime @default(now()) @db.DateTime(0)
+  reportId        String?  @unique(map: "file_info_reportId_UN") @db.VarChar(100)
+  region          String?  @db.VarChar(100)
+  fileName        String?  @db.VarChar(225)
+}
+
+model hsbc_reports {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  username    String?   @db.VarChar(255)
+  reportId    String?   @db.VarChar(255)
+  inputParams String?   @db.Text
+  timestamp   DateTime? @default(now()) @db.Timestamp(0)
+  status      String?   @db.Text
+  createdAt   DateTime? @db.DateTime(0)
+  updatedAt   DateTime? @db.DateTime(0)
+  payload     String?   @db.Text
+  projectId   Int?
+  projectName String?   @db.Text
+  region      String?   @db.VarChar(12)
+  startTime   String?   @db.VarChar(100)
+  endTime     String?   @db.VarChar(100)
+  queryName   String?   @db.VarChar(100)
+  isRecurring Boolean   @default(false)
+  recurring   String?   @db.VarChar(100)
+}
+
+model implementation_configs {
+  id         Int      @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  updatedAt  DateTime @default(now()) @db.DateTime(0)
+  content    Json?
+  editOption Boolean
+}
+
+model implementation_configs_preview {
+  id         Int      @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  updatedAt  DateTime @default(now()) @db.DateTime(0)
+  content    Json?
+  editOption Boolean
+}
+
+model kantata_implementation_submissions {
+  id          Int       @id @default(autoincrement())
+  submitter   String?   @db.VarChar(255)
+  submitterID Int?
+  projectId   Int?
+  language    String?   @db.VarChar(100)
+  templateID  Int?
+  resourceID  Int?
+  name        String?   @db.VarChar(255)
+  title       String?   @db.VarChar(255)
+  storyID     Int?
+  startDate   String?   @db.VarChar(100)
+  status      String?   @db.VarChar(100)
+  createdAt   DateTime? @db.DateTime(0)
+  updatedAt   DateTime? @db.DateTime(0)
+}
+
+model kantata_product_categories {
+  id                       Int                        @id @default(autoincrement())
+  product                  String?                    @db.VarChar(255)
+  createdAt                DateTime                   @default(now()) @db.DateTime(0)
+  updatedAt                DateTime                   @default(now()) @db.DateTime(0)
+  categoryOrder            Int
+  kantata_product_missions kantata_product_missions[]
+}
+
+model kantata_product_missions {
+  id                         Int                        @id @default(autoincrement())
+  categoryId                 Int
+  missionOrderInCategory     Int
+  product                    String?                    @db.VarChar(255)
+  mission                    String?                    @db.VarChar(255)
+  createdAt                  DateTime                   @default(now()) @db.DateTime(0)
+  updatedAt                  DateTime                   @default(now()) @db.DateTime(0)
+  kantata_product_categories kantata_product_categories @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "kantata_product_missions_FK")
+
+  @@index([categoryId], map: "kantata_product_missions_FK")
+}
+
+model out_of_stock_reports {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  username    String?   @db.VarChar(255)
+  reportId    String?   @db.VarChar(255)
+  inputParams String?   @db.Text
+  timestamp   DateTime? @default(now()) @db.Timestamp(0)
+  status      String?   @db.Text
+  createdAt   DateTime? @db.DateTime(0)
+  updatedAt   DateTime? @db.DateTime(0)
+  payload     String?   @db.Text
+  projectId   Int?
+  projectName String?   @db.Text
+  region      String?   @db.VarChar(12)
+  startTime   String?   @db.VarChar(100)
+  endTime     String?   @db.VarChar(100)
+}
+
+model page_comparator {
+  id          Int       @id @default(autoincrement())
+  username    String?   @db.VarChar(255)
+  reportId    String?   @db.VarChar(255)
+  projectName String?   @db.Text
+  projectId   Int?
+  mappingIds  String?   @db.Text
+  startTime   String?   @db.VarChar(100)
+  endTime     String?   @db.VarChar(100)
+  region      String?   @db.VarChar(12)
+  timestamp   String?   @db.VarChar(100)
+  status      String?   @db.Text
+  createdAt   DateTime? @db.DateTime(0)
+  updatedAt   DateTime? @db.DateTime(0)
+  payload     String?   @db.Text
+}
+
+model pages {
+  id        Int       @id @default(autoincrement())
+  name      String?   @db.VarChar(255)
+  slug      String?   @db.VarChar(255)
+  content   String?   @db.Text
+  createdAt DateTime? @db.DateTime(0)
+  updatedAt DateTime? @db.DateTime(0)
+  archived  Boolean?
+}
+
+model project {
+  DB_ID                  Int     @id @default(autoincrement())
+  ACCOUNT_NAME           String  @db.VarChar(255)
+  PROJECT_NAME           String  @db.VarChar(255)
+  PID                    String  @db.VarChar(255)
+  MASTER_LOGIN           String? @db.VarChar(255)
+  PROJECT_PARTITION      String? @db.VarChar(255)
+  PROJECT_REGION         String? @db.VarChar(255)
+  SUBSCRIBER_ID          String  @db.VarChar(255)
+  CEC_PID                String? @db.VarChar(255)
+  TOTAL_DAILY_RECORDINGS Int?
+  HEALTH                 String? @db.VarChar(255)
+  CS_PID                 String  @db.VarChar(255)
+
+  @@unique([PID, SUBSCRIBER_ID], map: "IDX_4ee958d8260bc27942ef7819a2")
+}
+
+model report_config {
+  id                     String  @id @db.VarChar(255)
+  APP_NAME               String  @db.VarChar(255)
+  REPORT_NAME            String  @db.VarChar(255)
+  REPORT_DESCRIPTION     String  @db.Text
+  USERNAME               String  @db.VarChar(255)
+  CONTACT_NAME           String  @db.VarChar(255)
+  COMPANY                String  @db.VarChar(255)
+  CREATED_BY             String  @db.VarChar(255)
+  TASK_ENABLED           Int     @db.TinyInt
+  START_DATE             String  @db.VarChar(255)
+  END_DATE               String  @db.VarChar(255)
+  SCHEDULE_DATE_RANGE    String  @db.VarChar(255)
+  SMARTPHONE_DEVICE      Int     @db.TinyInt
+  TABLET_DEVICE          Int     @db.TinyInt
+  DESKTOP_DEVICE         Int     @db.TinyInt
+  SCOPE_FILTER           String  @db.Text
+  SEND_ERRORS_REPORT     Int     @db.TinyInt
+  SEND_FRICTION_REPORT   Int     @db.TinyInt
+  SEND_FIELD_REPORT      Int?    @db.TinyInt
+  ERROR_KEYWORDS         String  @db.Text
+  NON_ERRORS             String  @db.Text
+  MAX_FRICTION_EXAMPLES  Int
+  FRICTION_THRESHOLD     Int
+  MAX_AMOUNT             Int
+  REPORT_EMAIL_SUBJECT   String  @db.VarChar(255)
+  RETURN_EMAIL           String  @db.Text
+  REPORT_EMAIL_HTML_BODY String  @db.Text
+  TIMESTAMP              String  @db.VarChar(255)
+  AOV                    Int
+  REPORT_IN_PROGRESS     Int?    @db.TinyInt
+  REPORT_COMPLETE        Int     @default(0) @db.TinyInt
+  REPORT_REMOVED         Int     @default(0) @db.TinyInt
+  project_id             String? @db.VarChar(255)
+  subscriber_id          String? @db.VarChar(255)
+  SEND_DETAILED_REPORT   Int?    @db.TinyInt
+  LAST_ERROR             String? @db.VarChar(255)
+  EVENT_REGEX            String? @db.Text
+  FIELD_REGEX            String? @db.Text
+  S3_BUCKET              String? @db.Text
+  S3_DIR                 String? @db.Text
+
+  @@index([project_id, subscriber_id], map: "FK_373d90a26267abc2ca3cc34839d")
+}
+
+model report_result {
+  taskId          String               @id @db.VarChar(255)
+  CREATION_DATE   DateTime             @db.DateTime(0)
+  COMPLETION_DATE DateTime?            @db.DateTime(0)
+  PATH            String?              @db.VarChar(255)
+  STATUS          report_result_STATUS @default(PENDING)
+  reportConfigId  String?              @db.VarChar(255)
+
+  @@index([reportConfigId], map: "FK_2a2c766596e3d8b72d5ed30223f")
+}
+
+model reports_queries {
+  id            Int      @id @default(autoincrement()) @db.UnsignedInt
+  name          String?  @db.Text
+  sqlContent    String?  @db.Text
+  createdAt     DateTime @default(now()) @db.DateTime(0)
+  updatedAt     DateTime @default(now()) @db.DateTime(0)
+  active        String?  @db.Text
+  description   String   @db.VarChar(250)
+  imageLocation String   @db.VarChar(225)
+}
+
+model revopp_config {
+  id         Int       @id @default(autoincrement())
+  createdAt  DateTime? @db.DateTime(0)
+  updatedAt  DateTime? @db.DateTime(0)
+  reportId   String?   @unique(map: "revopp_config_UN") @db.VarChar(255)
+  username   String?   @db.VarChar(255)
+  projectId  Int?
+  deviceType Int?
+  mappingId  Int?
+  pageId     Int?
+  goalId     Int?
+  region     String?   @db.VarChar(12)
+  status     String?   @db.VarChar(100)
+  config     String?   @db.Text
+}
+
+model revopp_result {
+  id        Int       @id @default(autoincrement())
+  createdAt DateTime? @db.DateTime(0)
+  updatedAt DateTime? @db.DateTime(0)
+  reportId  String?   @unique(map: "revopp_result_UN") @db.VarChar(255)
+  username  String?   @db.VarChar(255)
+  taskId    String?   @db.VarChar(255)
+  result    String?   @db.VarChar(255)
+}
+
+model session {
+  session_id String    @id @db.VarChar(100)
+  payload    String?   @db.MediumText
+  createdAt  DateTime? @db.DateTime(0)
+}
+
+model session_score_config {
+  id                        Int       @id @default(autoincrement())
+  username                  String?   @db.VarChar(255)
+  reportId                  String?   @unique(map: "session_score_config_UN") @db.VarChar(255)
+  reportName                String?   @db.Text
+  reportDescription         String?   @db.Text
+  recurring                 String?   @db.VarChar(100)
+  projectId                 Int?
+  startDate                 String?   @db.VarChar(100)
+  endDate                   String?   @db.VarChar(100)
+  deviceId                  String?   @db.VarChar(12)
+  filters                   String?   @db.Text
+  maxAmount                 Int?
+  SendDetailedReport        Int?      @db.TinyInt
+  PageScoreThreshold        Decimal?  @db.Decimal(10, 2)
+  showOnlyResultsWithReplay Int?      @db.TinyInt
+  region                    String?   @db.VarChar(12)
+  status                    String?   @db.Text
+  createdAt                 DateTime? @db.DateTime(0)
+  updatedAt                 DateTime? @db.DateTime(0)
+}
+
+model session_score_result {
+  id            Int       @id @default(autoincrement())
+  createdAt     DateTime? @db.DateTime(0)
+  updatedAt     DateTime? @db.DateTime(0)
+  reportId      String?   @db.VarChar(255)
+  username      String?   @db.VarChar(255)
+  taskId        String?   @db.VarChar(255)
+  S3BucketName  String?   @db.Text
+  s3CSVFileKey  String?   @db.Text
+  s3JSONFileKey String?   @db.Text
+}
+
+model thg_campaigns {
+  id                  Int       @id @default(autoincrement())
+  campaignName        String?   @db.VarChar(255)
+  website             String?   @db.VarChar(255)
+  brand               String?   @db.VarChar(255)
+  createdAt           DateTime? @default(now()) @db.DateTime(0)
+  updatedAt           DateTime? @default(now()) @db.DateTime(0)
+  brandBudgetConfirm  Boolean?  @default(false)
+  discount            String?   @db.VarChar(255)
+  startDate           String?   @db.VarChar(255)
+  endDate             String?   @db.VarChar(255)
+  margin              String?   @db.VarChar(255)
+  objectives          String?   @db.VarChar(255)
+  audiences           String?   @db.VarChar(255)
+  comments            String?   @db.VarChar(255)
+  status              String?   @db.VarChar(255)
+  emailRecipients     String?   @db.VarChar(255)
+  username            String?   @db.VarChar(255)
+  campaignId          String?   @db.VarChar(255)
+  poNumber            String?   @db.VarChar(255)
+  poStatus            String?   @db.VarChar(255)
+  linkAsset           String?   @db.VarChar(255)
+  CTA                 String?   @db.VarChar(255)
+  retailMedia         String?   @db.VarChar(255)
+  regionRadio         String?   @db.VarChar(100)
+  channel_deliverable Json?
+}
+
+model csb_projects_backup {
+  id            Int       @id @default(autoincrement())
+  beginDate     DateTime? @db.Date
+  projectId     String?   @db.VarChar(8)
+  projectName   String?   @db.VarChar(100)
+  userArn       String?   @db.VarChar(100)
+  dashboardId   String?   @db.VarChar(100)
+  dashboardName String?   @db.VarChar(255)
+  region        String?   @db.VarChar(16)
+  brandLogo     String?   @db.VarChar(255)
+  hidden        Boolean?  @default(false)
+}
+
+model file_info_old {
+  id               Int      @id @default(autoincrement()) @db.UnsignedInt
+  file_category    String   @db.VarChar(225)
+  file_description String   @db.VarChar(225)
+  page_name        String   @db.VarChar(225)
+  url_slug         String   @db.VarChar(225)
+  s3_bucket        String   @db.VarChar(225)
+  username         String   @db.VarChar(225)
+  archived         Boolean?
+  created_at       DateTime @default(now()) @db.DateTime(0)
+  updated_at       DateTime @default(now()) @db.DateTime(0)
+}
+
+model kantata_product_missions_old {
+  id           Int      @id @default(autoincrement())
+  missionOrder Int
+  product      String?  @db.VarChar(255)
+  mission      String?  @db.VarChar(255)
+  createdAt    DateTime @default(now()) @db.DateTime(0)
+  updatedAt    DateTime @default(now()) @db.DateTime(0)
+}
+
+model thg_campaigns_1 {
+  id                  Int       @id @default(autoincrement())
+  campaignName        String?   @db.VarChar(255)
+  website             String?   @db.VarChar(255)
+  brand               String?   @db.VarChar(255)
+  createdAt           DateTime? @default(now()) @db.DateTime(0)
+  updatedAt           DateTime? @default(now()) @db.DateTime(0)
+  brandBudgetConfirm  Boolean?  @default(false)
+  discount            String?   @db.VarChar(255)
+  startDate           String?   @db.VarChar(255)
+  endDate             String?   @db.VarChar(255)
+  margin              String?   @db.VarChar(255)
+  objectives          String?   @db.VarChar(255)
+  audiences           String?   @db.VarChar(255)
+  comments            String?   @db.VarChar(255)
+  status              String?   @db.VarChar(255)
+  emailRecipients     String?   @db.VarChar(255)
+  username            String?   @db.VarChar(255)
+  campaignId          String?   @db.VarChar(255)
+  poNumber            String?   @db.VarChar(255)
+  poStatus            String?   @db.VarChar(255)
+  linkAsset           String?   @db.VarChar(255)
+  CTA                 String?   @db.VarChar(255)
+  retailMedia         String?   @db.VarChar(255)
+  regionRadio         String?   @db.VarChar(100)
+  channel_deliverable Json?
+}
+
+enum report_result_STATUS {
+  PENDING
+  COMPLETE
+}

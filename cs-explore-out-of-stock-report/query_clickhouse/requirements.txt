@@ -1,0 +1,4 @@
+boto3
+sqlalchemy==1.3.24
+clickhouse-sqlalchemy
+mysql-connector-python

@@ -1,0 +1,170 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  sam-lakehouse-custom-dashboard-dev
+
+  Sample SAM Template for sam-lakehouse-custom-dashboard-dev
+Parameters:
+  EnvironmentType:
+    Description: The environment Type
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    ConstraintDescription: must be a prod or dev.
+
+  EnvironmentRegion:
+    Description: The environment Type
+    Type: String
+    Default: nv
+    AllowedValues:
+      - nv
+      - ir
+    ConstraintDescription: must be a nv or ir.
+
+  EnvironmentLabel:
+    Description: The environment label
+    Type: String
+    Default: us
+    AllowedValues:
+      - us
+      - eu
+    ConstraintDescription: must be a us or eu.
+
+Mappings:
+  EnviornmentMapping:
+    SecurityGroupID:
+      nv:
+        - sg-0d9a4f8fccb97f596
+      ir:
+        - sg-04402ce54f2d7e62d
+
+    SubnetIDs:
+      nv:
+        - subnet-041d356a468b06f36
+        - subnet-0abacf9b112af8261
+      ir:
+        - subnet-0e85775d21160973d
+        - subnet-0caf9d8a986e873e3
+
+Conditions:
+  CreateUSResources: !Equals [!Ref EnvironmentLabel, "us"]
+
+Resources:
+  LakehouseCustomDashboardStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub "lakehouse-custom-dashboard-${EnvironmentLabel}-${EnvironmentType}"
+      DefinitionUri: statemachine/lakehouse-custom-dashboard.asl.json
+      DefinitionSubstitutions:
+        GetLakehouseDataFunctionArn: !GetAtt GetLakehouseDataFunction.Arn
+        RefreshSpiceDataSetFunctionArn: !GetAtt RefreshSpiceDataSetFunction.Arn
+        SNSTopicARN: !If [CreateUSResources, !Sub "arn:aws:sns:us-east-1:162030959062:csexplore-report-progress-${EnvironmentType}", !Sub "arn:aws:sns:eu-west-1:162030959062:csexplore-report-progress-${EnvironmentType}-eu"]
+        CurrentEnv: !Sub "${EnvironmentLabel}-${EnvironmentType}"
+      Policies: # Find out more about SAM policy templates: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-templates.html
+        - LambdaInvokePolicy:
+            FunctionName: !Ref GetLakehouseDataFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref RefreshSpiceDataSetFunction
+        - Statement:
+          - Sid: SNSPublishMessagePolicy
+            Effect: Allow
+            Action:
+              - "sns:Publish"
+            Resource: 
+              - !Sub "arn:aws:sns:eu-west-1:162030959062:csexplore-report-progress-${EnvironmentType}-eu"
+              - !Sub "arn:aws:sns:us-east-1:162030959062:csexplore-report-progress-${EnvironmentType}"
+
+  ExecuteStepFunctionFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: execute-stepfunction/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      # added per AWS Support
+      Timeout: 900
+      Policies:
+        - Statement:
+          - Sid: AllowExecuteSateMachine
+            Effect: Allow
+            Action:
+              - "states:StartExecution"
+            Resource:
+              - !Ref LakehouseCustomDashboardStateMachine 
+  
+  RefreshSpiceDataSetFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      CodeUri: refresh-data-sets/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 900
+      Architectures:
+        - x86_64
+      Policies:
+        - Statement:
+          - Sid: CreateIngestion
+            Effect: Allow
+            Action:
+              - "quicksight:CreateIngestion"
+            Resource:
+              - arn:aws:quicksight:*:162030959062:dataset/*/ingestion/*
+  
+  GetLakehouseDataFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 1024
+      CodeUri: query_lakehouse/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      # added per AWS Support
+      Timeout: 900      
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          HTTP_PROXY:  "http://csx-proxy-production.eu-west-1.csq.io:3128"
+          HTTPS_PROXY: "http://csx-proxy-production.eu-west-1.csq.io:3128"
+          http_proxy:  "http://csx-proxy-production.eu-west-1.csq.io:3128"
+          https_proxy: "http://csx-proxy-production.eu-west-1.csq.io:3128"
+          NO_PROXY:  "169.254.170.2,169.254.169.254,localhost,127.0.0.1,.amazonaws.com"
+          no_proxy:  "169.254.170.2,169.254.169.254,localhost,127.0.0.1,.amazonaws.com"
+      VpcConfig:
+        SecurityGroupIds:
+          !FindInMap [
+            EnviornmentMapping,
+            SecurityGroupID,
+            !Ref EnvironmentRegion,
+          ]
+        SubnetIds:
+          !FindInMap [EnviornmentMapping, SubnetIDs, !Ref EnvironmentRegion]
+      Policies:
+        - Statement:
+          - Sid: AllowDBParams
+            Effect: Allow
+            Action:
+              - "ssm:GetParameters"
+              - "ssm:GetParameter"
+              - "ssm:GetParametersByPath"
+            Resource:
+              - arn:aws:ssm:us-east-1:162030959062:parameter/clickhouse/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/clickhouse/*
+              - arn:aws:ssm:us-east-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:us-east-1:162030959062:parameter/csmerch/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/csmerch/*
+              - arn:aws:ssm:us-east-1:162030959062:parameter/csexplore/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/csexplore/*
+
+Outputs:
+  # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
+  # Find out more about other implicit resources you can reference within SAM
+  # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
+   GetLakehouseDataFunction:
+    Description: "GetLakehouseDataFunction Lambda Function ARN"
+    Value: !GetAtt GetLakehouseDataFunction.Arn
+   GetLakehouseDataFunctionIamRole:
+    Description: "Implicit IAM Role created for  GetLakehouseDataFunction"
+    Value: !GetAtt GetLakehouseDataFunctionRole.Arn

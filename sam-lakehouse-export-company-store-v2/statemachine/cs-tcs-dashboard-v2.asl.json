@@ -1,0 +1,219 @@
+{
+  "Comment": "A state machine that handles the benchmarking requests.",
+  "StartAt": "ErrorHandler",
+  "States": {
+    "ErrorHandler": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "Choice Query Lakehouse Data",
+          "States": {
+            "Choice Query Lakehouse Data": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.Input.queryLakehouseData",
+                  "BooleanEquals": true,
+                  "Next": "Query Lakehouse"
+                },
+                {
+                  "Variable": "$.Input.queryLakehouseData",
+                  "BooleanEquals": false,
+                  "Next": "Choice Query Aurora"
+                }
+              ]
+            },
+            "Query Lakehouse": {
+              "Type": "Task",
+              "Resource": "${QueryLakehouseFunctionArn}",
+              "Parameters": {
+                "newMappingDict.$": "$.Input.newMappingDict",
+                "environment.$": "$.Input.environment",
+                "region.$": "$.Input.region",
+                "projectId.$": "$.Input.projectId",
+                "auroraDb.$": "$.Input.auroraDb",
+                "athenaDb.$": "$.Input.athenaDb",
+                "startDate.$": "$.Input.startDate",
+                "endDate.$": "$.Input.endDate"
+              },
+              "ResultPath": "$.Input.Results.Queries",
+              "Next": "Choice Query Aurora"
+            },
+            "Choice Query Aurora": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.Input.queryAuroraData",
+                  "BooleanEquals": true,
+                  "Next": "Truncate Aurora"
+                },
+                {
+                  "Variable": "$.Input.queryAuroraData",
+                  "BooleanEquals": false,
+                  "Next": "Choice Refresh Quicksight Data"
+                }
+              ]
+            },
+            "Truncate Aurora":{
+              "Type": "Task",
+              "Resource": "${TruncateAuroraFunctionArn}",
+              "Parameters": {
+                "environment.$": "$.Input.environment",
+                "region.$": "$.Input.region",
+                "auroraDb.$": "$.Input.auroraDb",
+                "athenaDb.$": "$.Input.athenaDb",
+                "auroraTable.$": "$.Input.auroraTable",
+                "pages.$":"$.Input.pages"
+              },
+              "ResultPath": "$.Input.Results.Truncate",
+              "Next": "Iterate Page Groups"
+            },
+            "Iterate Page Groups": {
+              "Type": "Map",
+              "MaxConcurrency": 1,
+              "ItemsPath": "$.Input.pages",
+              "Parameters": {
+                "newMappingDict.$": "$.Input.newMappingDict",
+                "environment.$": "$.Input.environment",
+                "region.$": "$.Input.region",
+                "projectId.$": "$.Input.projectId",
+                "dateDict.$": "$.Input.dateDict",
+                "dateDictLastYear.$": "$.Input.dateDictLastYear",
+                "auroraDb.$": "$.Input.auroraDb",
+                "athenaDb.$": "$.Input.athenaDb",
+                "auroraTable.$": "$.Input.auroraTable",
+                "pageGroup.$": "$$.Map.Item.Value",
+                "timeFrames.$": "$.Input.timeFrames"
+              },
+              "Iterator": {
+                "StartAt": "IterateTimeFrames",
+                "States": {
+                  "IterateTimeFrames": {
+                    "Type": "Map",
+                    "MaxConcurrency": 1,
+                    "ItemsPath": "$.timeFrames",
+                    "Parameters": {
+                      "newMappingDict.$": "$.newMappingDict",
+                      "environment.$": "$.environment",
+                      "region.$": "$.region",
+                      "projectId.$": "$.projectId",
+                      "dateDict.$": "$.dateDict",
+                      "dateDictLastYear.$": "$.dateDictLastYear",
+                      "timeFrame.$":"$$.Map.Item.Value",
+                      "auroraDb.$": "$.auroraDb",
+                      "athenaDb.$": "$.athenaDb",
+                      "auroraTable.$": "$.auroraTable",
+                      "pageGroup.$": "$.pageGroup"
+                    },
+                    "Iterator": {
+                        "StartAt": "Get Aurora Data",
+                        "States": {
+                          "Get Aurora Data": {
+                            "Type": "Task",
+                            "Resource": "${QueryAuroraFunctionArn}",
+                            "Retry": [
+                              {
+                                "ErrorEquals": [
+                                  "States.TaskFailed"
+                                ],
+                                "IntervalSeconds": 2,
+                                "MaxAttempts": 2,
+                                "BackoffRate": 2.0
+                              }
+                            ],
+                            "End": true
+                          }
+                        }
+                    },
+                    "ResultPath": "$.pagesResults",
+                    "End": true
+                }
+                }
+              },
+              "ResultPath": "$.Input.Results.Queries",
+              "Next": "Choice Refresh Quicksight Data"
+            },
+            "Choice Refresh Quicksight Data": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.Input.refreshSPICEData",
+                  "BooleanEquals": true,
+                  "Next": "Refresh Quicksight Data"
+                },
+                {
+                  "Variable": "$.Input.refreshSPICEData",
+                  "BooleanEquals": false,
+                  "Next": "Skip Refressh Quicksight SPICE Data"
+                }
+              ]
+            },
+            "Skip Refressh Quicksight SPICE Data": {
+              "Type": "Succeed"
+            },
+            "Refresh Quicksight Data": {
+              "Type": "Map",
+              "MaxConcurrency": 1,
+              "ItemsPath": "$.Input.spiceDatasets",
+              "Parameters": {
+                "environment.$": "$.Input.environment",
+                "region.$": "$.Input.region",
+                "spiceDataset.$": "$$.Map.Item.Value"
+              },
+              "Iterator": {
+                "StartAt": "Refresh Quicksight SPICE Data",
+                "States": {
+                  "Refresh Quicksight SPICE Data": {
+                    "Type": "Task",
+                    "Resource": "${RefreshSpiceDataSetFunctionArn}",
+                    "End": true
+                  }
+                }
+              },
+              "ResultPath": "$.Input.Results",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "Add SNS Error Message"
+        }
+      ],
+      "Next": "Job Succeeded"
+    },
+    "Add SNS Error Message": {
+      "Type": "Pass",
+      "Result": "Task Failed",
+      "ResultPath": "$.Input.message",
+      "Next": "Send Error Message"
+    },
+    "Send Error Message": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${ErrorMessageTopicARN}",
+        "Subject": "${CurrentEnv} : TCS By URL dashboard update failed",
+        "Message.$": "$",
+        "MessageAttributes": {
+          "Percentage": {
+            "DataType": "Number",
+            "StringValue": "-1"
+          }
+        }
+      },
+      "Next": "Fail Workflow"
+    },
+    "Fail Workflow": {
+      "Type": "Fail"
+    },
+    "Job Succeeded": {
+      "Type": "Succeed"
+    }
+  }
+}

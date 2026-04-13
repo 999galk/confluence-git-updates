@@ -1,0 +1,129 @@
+{
+  "Comment": "A state machine that handles the benchmarking requests.",
+  "StartAt": "ErrorHandler",
+  "States": {
+    "ErrorHandler": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "Choice Query Lakehouse Data",
+          "States": {
+            "Choice Query Lakehouse Data": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.Input.queryLakehouseData",
+                  "BooleanEquals": true,
+                  "Next": "Query Lakehouse"
+                },
+                {
+                  "Variable": "$.Input.queryLakehouseData",
+                  "BooleanEquals": false,
+                  "Next": "Choice Refresh Quicksight Data"
+                }
+              ]
+            },
+            "Query Lakehouse": {
+              "Type": "Map",
+              "MaxConcurrency": 1,
+              "ItemsPath": "$.Input.queries",
+              "Parameters": {
+                "startDate.$": "$.Input.startDate",
+                "endDate.$": "$.Input.endDate",
+                "aurora_db_name.$": "$.Input.aurora_db_name",
+                "aurora_db_table.$": "$$.Map.Item.Value.aurora_db_table",
+                "storageLocation.$": "$.Input.storageLocation",
+                "environment.$": "$.Input.environment",
+                "region.$": "$.Input.region",
+                "projectId.$": "$.Input.projectId",
+                "query.$": "$$.Map.Item.Value.query"
+              },
+              "Iterator": {
+                "StartAt": "Get Lakehouse Data",
+                "States": {
+                  "Get Lakehouse Data": {
+                    "Type": "Task",
+                    "Resource": "${GetLakehouseDataFunctionArn}",
+                    "Retry": [
+                      {
+                        "ErrorEquals": [
+                          "States.TaskFailed"
+                        ],
+                        "IntervalSeconds": 2,
+                        "MaxAttempts": 2,
+                        "BackoffRate": 2.0
+                      }
+                    ],
+                    "End": true
+                  }
+                }
+              },
+              "ResultPath": "$.Input.Results",
+              "Next": "Choice Refresh Quicksight Data"
+            },
+            "Choice Refresh Quicksight Data": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.Input.refreshSPICEData",
+                  "BooleanEquals": true,
+                  "Next": "Refresh Quicksight Data"
+                },
+                {
+                  "Variable": "$.Input.refreshSPICEData",
+                  "BooleanEquals": false,
+                  "Next": "Skip Refressh Quicksight SPICE Data"
+                }
+              ]
+            },
+            "Skip Refressh Quicksight SPICE Data": {
+              "Type": "Succeed"
+            },
+            "Refresh Quicksight Data": {
+              "Type": "Map",
+              "MaxConcurrency": 1,
+              "ItemsPath": "$.Input.spiceDatasets",
+              "Parameters": {
+                "environment.$": "$.Input.environment",
+                "region.$": "$.Input.region",
+                "spiceDataset.$": "$$.Map.Item.Value"
+              },
+              "Iterator": {
+                "StartAt": "Refresh Quicksight SPICE Data",
+                "States": {
+                  "Refresh Quicksight SPICE Data": {
+                    "Type": "Task",
+                    "Resource": "${RefreshSpiceDataSetFunctionArn}",
+                    "End": true
+                  }
+                }
+              },
+              "ResultPath": "$.Input.Results",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "Send Failure Message"
+        }
+      ],
+      "Next": "Job Succeeded"
+    },
+    "Send Failure Message": {
+      "Type": "Pass",
+      "Next": "Fail Workflow"
+    },
+    "Fail Workflow": {
+      "Type": "Fail"
+    },
+    "Job Succeeded": {
+      "Type": "Succeed"
+    }
+  }
+}

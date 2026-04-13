@@ -1,0 +1,10 @@
+version = 0.1
+[default.deploy.parameters]
+stack_name = "sam-lakehouse-custom-dashboard-prod"
+resolve_s3 = true
+s3_prefix = "sam-lakehouse-custom-dashboard-prod"
+region = "eu-west-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "EnvironmentType=\"prod\" EnvironmentRegion=\"ir\" EnvironmentLabel=\"eu\""
+image_repositories = []

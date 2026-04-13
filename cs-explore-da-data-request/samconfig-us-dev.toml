@@ -1,0 +1,10 @@
+version = 0.1
+[default.deploy.parameters]
+stack_name = "da-data-request-dev"
+resolve_s3 = true
+s3_prefix = "da-data-request-dev"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "EnvironmentType=\"dev\" EnvironmentRegion=\"nv\" EnvironmentLabel=\"us\""
+image_repositories = []
+confirm_changeset = true

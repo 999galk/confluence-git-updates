@@ -1,0 +1,377 @@
+{
+  "user": {
+    "id": 867952,
+    "email": "fiona.shaughnessy@kingfisher.com",
+    "jobTitle": "Customer Journey Insights Manager",
+    "position": "Analytics",
+    "firstname": "Fiona",
+    "lastname": "Shaughnessy",
+    "username": "fiona.shaughnessy@kingfisher.com",
+    "roles": [
+      "USER"
+    ],
+    "accessCustomers": [
+      20766
+    ],
+    "gdprVersion": null,
+    "locale": "en_GB",
+    "timezoneId": "Europe/London",
+    "type": "customer",
+    "consoleAdmin": true
+  },
+  "projects": [
+    {
+      "id": 1798,
+      "accountId": 20766,
+      "name": "Castorama",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 3519,
+      "accountId": 20766,
+      "name": "Screwfix UK",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 3520,
+      "accountId": 20766,
+      "name": "Screwfix IE",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 3675,
+      "accountId": 20766,
+      "name": "B&Q - DIY",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 4101,
+      "accountId": 20766,
+      "name": "Castorama Preprod",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 4362,
+      "accountId": 21229,
+      "name": "CS University Training - Retail",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 3
+    },
+    {
+      "id": 4711,
+      "accountId": 20766,
+      "name": "Brico Depôt",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 5124,
+      "accountId": 20766,
+      "name": "Tradepoint",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 5401,
+      "accountId": 20766,
+      "name": "B&Q - DIY - Test",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 5568,
+      "accountId": 20766,
+      "name": "Screwfix FR",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 5937,
+      "accountId": 20766,
+      "name": "B&Q - diy.ie",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 5938,
+      "accountId": 20766,
+      "name": "B&Q - diy.ie - Test",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12496,
+      "accountId": 20766,
+      "name": "B&Q - iOS - Prod",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12512,
+      "accountId": 20766,
+      "name": "B&Q - Android - Prod",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12528,
+      "accountId": 20766,
+      "name": "B&Q - Android - QA",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12736,
+      "accountId": 20766,
+      "name": "Screwfix FR - Staging",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12928,
+      "accountId": 20766,
+      "name": "Screwfix - iOS - Prod",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12944,
+      "accountId": 20766,
+      "name": "Screwfix - iOS - QA",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12960,
+      "accountId": 20766,
+      "name": "Screwfix - Android - Prod",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 12992,
+      "accountId": 20766,
+      "name": "Screwfix - Android - QA",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 14320,
+      "accountId": 20766,
+      "name": "B&Q - iOS - QA",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 19440,
+      "accountId": 20766,
+      "name": "Screwfix UK - Test",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 21808,
+      "accountId": 20766,
+      "name": "Castorama FR - Test",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 21824,
+      "accountId": 20766,
+      "name": "Tradepoint - Test",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 34208,
+      "accountId": 20766,
+      "name": "Koctas",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 49680,
+      "accountId": 20766,
+      "name": "Castorama - Android - Dev",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 49696,
+      "accountId": 20766,
+      "name": "Castorama - Android - Prod",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 49712,
+      "accountId": 20766,
+      "name": "Castorama - iOS - Dev",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 49728,
+      "accountId": 20766,
+      "name": "Castorama - iOS - Prod",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 53968,
+      "accountId": 20766,
+      "name": "Castorama PL",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 54128,
+      "accountId": 20766,
+      "name": "Castorama PL - Test",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 58784,
+      "accountId": 20766,
+      "name": "TEST (TO DELETE)",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 68880,
+      "accountId": 20766,
+      "name": "Brico Depôt ES",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 68896,
+      "accountId": 20766,
+      "name": " Brico Depôt PT",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 68912,
+      "accountId": 20766,
+      "name": "Brico Depôt RO",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 69760,
+      "accountId": 20766,
+      "name": "B&Q - webview project",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 69776,
+      "accountId": 20766,
+      "name": "Castorama - webview project",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 69792,
+      "accountId": 20766,
+      "name": "Castorama PL - webview dummy project",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    },
+    {
+      "id": 73264,
+      "accountId": 20766,
+      "name": "Screwfix apps - Webviews project",
+      "status": 1,
+      "exportToDatamart": false,
+      "roleId": 1
+    }
+  ],
+  "accounts": [
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    21229,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766,
+    20766
+  ]
+}

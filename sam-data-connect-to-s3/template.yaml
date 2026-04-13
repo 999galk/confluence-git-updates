@@ -1,0 +1,178 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  sam-data-connect-to-s3
+
+  Sample SAM Template for sam-data-connect-to-s3
+
+Parameters:
+  EnvironmentType:
+    Description: The environment Type
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    ConstraintDescription: must be a prod or dev.
+
+  EnvironmentRegion:
+    Description: The environment Type
+    Type: String
+    Default: nv
+    AllowedValues:
+      - nv
+      - ir
+    ConstraintDescription: must be a nv or ir.
+
+  EnvironmentLabel:
+    Description: The environment label
+    Type: String
+    Default: us
+    AllowedValues:
+      - us
+      - eu
+    ConstraintDescription: must be a us or eu.
+
+Mappings:
+  EnviornmentMapping:
+    SecurityGroupID:
+      nv:
+        - sg-0d9a4f8fccb97f596
+      ir:
+        - sg-04402ce54f2d7e62d
+
+    SubnetIDs:
+      nv:
+        - subnet-041d356a468b06f36
+        - subnet-0abacf9b112af8261
+      ir:
+        - subnet-0e85775d21160973d
+        - subnet-0caf9d8a986e873e3
+
+Conditions:
+  CreateUSResources: !Equals [!Ref EnvironmentLabel, "us"]
+
+# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
+
+Resources:
+  ExecuteStepFunctionFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: execute-stepfunction/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 300
+      Policies:
+        - Statement:
+          - Sid: AllowExecuteSateMachine
+            Effect: Allow
+            Action:
+              - "states:StartExecution"
+            Resource:
+              - !Ref DataConnectToS3StateMachine
+
+  OrganizeDataConnectDataFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      MemorySize: 384
+      CodeUri: organize-data-connect-data/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 900
+      Policies:
+        - Statement:
+          - Sid: S3ListBucketsAndListAllMyBuckets
+            Effect: Allow
+            Action:
+              - s3:ListAllMyBuckets
+              - s3:ListBucket
+              - s3:GetBucketLocation
+            Resource:
+              - arn:aws:s3:::*
+            Condition:
+              StringEquals:
+                s3:ResourceAccount: "162030959062"
+          - Sid: S3ObjectRW
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+              - s3:PutObjectTagging
+              - s3:GetObjectTagging
+            Resource:
+              - arn:aws:s3:::*/*
+            Condition:
+              StringEquals:
+                s3:ResourceAccount: "162030959062"
+
+  StartGlueJobFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: glue-job-execute/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      Policies:
+        - Statement:
+          - Sid: AllowGlueStartJob
+            Effect: Allow
+            Action:
+              - "glue:StartJobRun"
+            Resource:
+              - "arn:aws:glue:eu-west-1:162030959062:job/*"
+              - "arn:aws:glue:us-east-1:162030959062:job/*"
+     
+  CheckGlueJobStatusFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: glue-job-check-status/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      Policies:
+        - Statement:
+          - Sid: AllowGlueStartJob
+            Effect: Allow
+            Action:
+              - "glue:GetJob"
+              - "glue:GetJobRun"
+            Resource:
+              - "arn:aws:glue:eu-west-1:162030959062:job/*"
+              - "arn:aws:glue:us-east-1:162030959062:job/*"
+  
+  DataConnectToS3StateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub "sam-data-connect-to-s3-${EnvironmentLabel}-${EnvironmentType}"
+      DefinitionUri: statemachine/data-connect-to-s3.asl.json
+      DefinitionSubstitutions:
+        OrganizeDataConnectDataFunctionArn: !GetAtt OrganizeDataConnectDataFunction.Arn
+        CheckGlueJobStatusFunctionArn: !GetAtt CheckGlueJobStatusFunction.Arn
+        StartGlueJobFunctionArn: !GetAtt StartGlueJobFunction.Arn
+        ErrorMessageTopicArn:  !If [CreateUSResources, "arn:aws:sns:us-east-1:162030959062:error_alarms", "arn:aws:sns:eu-west-1:162030959062:error_alarms"]
+        CurrentEnv: !Sub "${EnvironmentLabel}-${EnvironmentType}"
+      Policies: # Find out more about SAM policy templates: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-templates.html
+        - LambdaInvokePolicy:
+            FunctionName: !Ref OrganizeDataConnectDataFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CheckGlueJobStatusFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref StartGlueJobFunction
+        - Statement:
+          - Sid: SNSPublishMessagePolicy
+            Effect: Allow
+            Action:
+              - "sns:Publish"
+            Resource:
+              - !Sub "arn:aws:sns:us-east-1:162030959062:error_alarms"
+              - !Sub "arn:aws:sns:eu-west-1:162030959062:error_alarms"
+Outputs:
+  DataConnectToS3StateMachine:
+    Description: "ARN of the DataConnect To S3 State Machine"
+    Value: !GetAtt DataConnectToS3StateMachine.Arn

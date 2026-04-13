@@ -1,0 +1,89 @@
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../../generated/adoption-client"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("ADOPTION_DATABASE_URL")
+}
+
+model AdoptionUserInfo {
+  hybrid_key               String? @db.Text
+  user_id                  String  @db.VarChar(255)
+  job_position             String? @db.Text
+  team                     String? @db.Text
+  user_certification_level String? @db.Text
+  is_certified_user        String? @db.Text
+  partition_0              String? @db.Text
+  partition_1              String? @db.Text
+  partition_2              String? @db.Text
+
+  @@id([user_id])
+  @@map("adoption_user_info")
+}
+
+model AdoptionUserUsage {
+  hybrid_key                 String? @db.Text
+  session_id                 String  @db.VarChar(255)
+  session_date               String? @db.Text
+  user_id                    String  @db.VarChar(255)
+  email                      String? @db.Text
+  user_type                  String? @db.Text
+  module_name                String? @db.Text
+  product_line               String? @db.Text
+  project_id                 String? @db.Text
+  project_name               String? @db.Text
+  is_test                    String? @db.Text
+  is_demo                    String? @db.Text
+  console_account_id         String  @db.VarChar(255)
+  console_account_name       String? @db.Text
+  salesforce_account_id      String? @db.Text
+  salesforce_account_name    String? @db.Text
+  purchased_cs_digital       String? @db.Text
+  purchased_cs_apps          String? @db.Text
+  purchased_cs_find_and_fix  String? @db.Text
+  purchased_cs_insights      String? @db.Text
+  purchased_cs_merchandising String? @db.Text
+  partner_reseller_name      String? @db.Text
+  account_vertical           String? @db.Text
+  account_industry           String? @db.Text
+  account_region             String? @db.Text
+  account_geo                String? @db.Text
+  account_type               String? @db.Text
+  gainsight_company_tier     String? @db.Text
+  gainsight_sm_name          String? @db.Text
+  gainsight_lead_sm_name     String? @db.Text
+  gainsight_se_name          String? @db.Text
+  gainsight_lead_se_name     String? @db.Text
+  partition_0                String? @db.Text
+  partition_1                String? @db.Text
+  partition_2                String? @db.Text
+
+  @@id([session_id, user_id, console_account_id])
+  @@map("adoption_user_usage")
+}
+
+model AdoptionDashboardStatus {
+  console_account_id    String    @db.VarChar(255)
+  salesforce_account_id String?   @db.VarChar(255)
+  console_account_name  String?   @db.Text
+  approved              Boolean?  @default(false)
+  privacy_consent       Boolean?  @default(false)
+  privacy_consent_at    DateTime? @db.Date
+
+  @@id([console_account_id])
+  @@unique([console_account_id, salesforce_account_id])
+  @@map("adoption_dashboard_status")
+}
+
+model AdoptionDashboardBlacklist {
+  console_account_id    String  @db.VarChar(255)
+  salesforce_account_id String? @db.VarChar(255)
+  console_account_name  String? @db.Text
+
+  @@id([console_account_id])
+  @@unique([console_account_id, salesforce_account_id])
+  @@map("adoption_dashboard_blacklist")
+}

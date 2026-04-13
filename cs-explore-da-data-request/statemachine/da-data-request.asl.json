@@ -1,0 +1,166 @@
+ {
+    "Comment": "A state machine that handles DA Data Request requests.",
+    "StartAt": "ErrorHandler",
+    "States": {
+        "ErrorHandler": {
+            "Type": "Parallel",
+            "Branches": [
+                {
+                    "StartAt": "Add SNS Start Message",
+                    "States": {
+                        "Add SNS Start Message": {
+                            "Type": "Pass",
+                            "Result": "Task Started...",
+                            "ResultPath": "$.Input.message",
+                            "Next": "SNS Start Message"
+                        },
+                        "SNS Start Message": {
+                            "Type": "Task",
+                            "Resource": "arn:aws:states:::sns:publish",
+                            "Parameters": {
+                                "TopicArn": "${SNSTopicARN}",
+                                "Message.$": "$",
+                                "Subject": "${CurrentEnv} : CS Explore DA Data Request",
+                                "MessageAttributes": {
+                                    "Percentage": {
+                                        "DataType": "Number",
+                                        "StringValue": "0"
+                                    }
+                                }
+                            }, 
+                            "ResultPath": "$.Input.SNSStartMessage",
+                            "ResultSelector": {
+                                "MessageId.$": "$.MessageId"
+                            },
+                            "Next": "DA Data Request"
+                        },
+                        "DA Data Request": {
+                            "Type": "Map",
+                            "MaxConcurrency": 1,
+                            "ItemsPath": "$.Input.sqlQueries",
+                            "Parameters": {
+                                "environment.$": "$.Input.environment",
+                                "region.$": "$.Input.region",
+                                "startTime.$": "$.Input.startTime",
+                                "endTime.$": "$.Input.endTime",
+                                "projectId.$": "$.Input.projectId",
+                                "sqlQuery.$": "$$.Map.Item.Value",
+                                "limit.$": "$.Input.limit",
+                                "storageLocation.$": "$.Input.storageLocation"
+                            },
+                            "Iterator": {
+                                "StartAt": "Get DA Data Request", 
+                                "States": {
+                                    "Get DA Data Request": {
+                                        "Type": "Task",
+                                        "Resource": "${DADataRequestFunctionARN}",
+                                        "End": true
+                                    }
+                                }
+                            },
+                            "ResultPath": "$.Input.Results",
+                            "Next": "Add SNS Message"
+                        },
+                        "Add SNS Message": {
+                            "Type": "Choice",
+                            "Choices": [
+                                {
+                                    "Variable": "$.Input.Results[0].success",
+                                    "BooleanEquals": false,
+                                    "Next": "Add SNS Failure Message"
+                                }
+                            ],
+                            "Default": "Add SNS Completed Message"
+                        },
+                        "Add SNS Completed Message": {
+                            "Type": "Pass",
+                            "Result": "Task Completed",
+                            "ResultPath": "$.Input.message",
+                            "Next": "SNS Completed Message"
+                        },
+                        "SNS Completed Message": {
+                            "Type": "Task",
+                            "Resource": "arn:aws:states:::sns:publish",
+                            "Parameters": {
+                                "TopicArn": "${SNSTopicARN}",
+                                "Subject": "${CurrentEnv} : CS Explore DA Data Request",
+                                "Message.$": "$",
+                                "MessageAttributes": {
+                                    "Percentage": {
+                                        "DataType": "Number",
+                                        "StringValue": "100"
+                                    }
+                                }
+                            },
+                            "ResultPath": "$.Input.SNSEndMessage",
+                            "ResultSelector": {
+                                "MessageId.$": "$.MessageId"
+                            },
+                            "End": true
+                        },
+                        "Add SNS Failure Message": {
+                            "Type": "Pass",
+                            "Result": "Task Failed",
+                            "ResultPath": "$.Input.message",
+                            "Next": "Send Failure Message"
+                        },
+                        "Send Failure Message": {
+                            "Type": "Task",
+                            "Resource": "arn:aws:states:::sns:publish",
+                            "Parameters": {
+                                "TopicArn": "${SNSTopicARN}",
+                                "Subject": "${CurrentEnv} : CS Explore DA Data Request",
+                                "Message.$": "$",
+                                "MessageAttributes": {
+                                    "Percentage": {
+                                        "DataType": "Number",
+                                        "StringValue": "-1"
+                                    }
+                                }
+                            },
+                            "End": true
+                        }
+                    }
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "Add SNS Error Message"
+                }
+            ],
+            "Next": "Job Succeeded"
+        },
+        "Add SNS Error Message": {
+            "Type": "Pass",
+            "Result": "Task Failed",
+            "ResultPath": "$.Input.message",
+            "Next": "Send Error Message"
+        },
+        "Send Error Message": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+                "TopicArn": "${SNSTopicARN}",
+                "Subject": "${CurrentEnv} : CS Explore DA Data Request Failed",
+                "Message.$": "$",
+                "MessageAttributes": {
+                    "Percentage": {
+                        "DataType": "Number",
+                        "StringValue": "-1"
+                    }
+                }
+            },
+            "Next": "Fail Workflow"
+        },
+        "Fail Workflow": {
+            "Type": "Fail"
+        },
+        "Job Succeeded": {
+            "Type": "Succeed"
+        }
+    }
+}

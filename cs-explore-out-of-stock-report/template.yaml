@@ -1,0 +1,245 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  sam-out-of-stock-report-dev
+
+  Sample SAM Template for sam-out-of-stock-report-dev
+Parameters:
+  EnvironmentType:
+    Description: The environment Type
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    ConstraintDescription: must be a prod or dev.
+
+  EnvironmentRegion:
+    Description: The environment Type
+    Type: String
+    Default: nv
+    AllowedValues:
+      - nv
+      - ir
+    ConstraintDescription: must be a nv or ir.
+
+  EnvironmentLabel:
+    Description: The environment label
+    Type: String
+    Default: us
+    AllowedValues:
+      - us
+      - eu
+    ConstraintDescription: must be a us or eu.
+
+Mappings:
+  EnviornmentMapping:
+    SecurityGroupID:
+      nv:
+        - sg-0d9a4f8fccb97f596
+      ir:
+        - sg-04402ce54f2d7e62d
+
+    SubnetIDs:
+      nv:
+        - subnet-041d356a468b06f36
+        - subnet-0abacf9b112af8261
+      ir:
+        - subnet-0e85775d21160973d
+        - subnet-0caf9d8a986e873e3
+
+Conditions:
+  CreateUSResources: !Equals [!Ref EnvironmentLabel, "us"]
+
+Resources:
+  BackEndSQSQueueOutOfStockReport:
+    Type: AWS::SQS::Queue
+    Properties:
+      ContentBasedDeduplication: true
+      DelaySeconds: 0
+      FifoQueue: true
+      KmsMasterKeyId: alias/aws/sqs
+      MessageRetentionPeriod: 345600 # The default value is 345,600 seconds (4 days).
+      #You can specify an integer value from 60 seconds (1 minute) to 1,209,600 seconds (14 days).
+      QueueName: !Sub "csexplore-sqs-out-of-stock-report-${EnvironmentLabel}-${EnvironmentType}.fifo"
+      ReceiveMessageWaitTimeSeconds: 20
+      VisibilityTimeout: 900 #This is currently set at 5 mins. How long to process before other consumers can see it.
+      #Values must be from 0 to 43,200 seconds (12 hours).
+      MaximumMessageSize: 262144 #Default is 256 Kib.
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt BackEndSQSQueueOutOfStockReportDLQ.Arn
+        maxReceiveCount: 5
+      Tags:
+        - Key: Name
+          Value: !Sub "csexplore-sqs-out-of-stock-report-${EnvironmentLabel}-${EnvironmentType}.fifo"
+        - Key: bi_category
+          Value: CS Explore
+        - Key: bi_env
+          Value: !Ref EnvironmentType
+        - Key: bi_module
+          Value: back end
+        - Key: bi_project
+          Value: strategic-services
+        - Key: bi_region
+          Value: !Ref EnvironmentRegion
+        - Key: bi_technology
+          Value: SQS
+
+  BackEndSQSQueueOutOfStockReportDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      ContentBasedDeduplication: true
+      DelaySeconds: 0
+      FifoQueue: true
+      KmsMasterKeyId: alias/aws/sqs
+      QueueName: !Sub "csexplore-sqs-out-of-stock-report-dlq-${EnvironmentLabel}-${EnvironmentType}.fifo"
+      MessageRetentionPeriod:
+        1209600 # 14 days in seconds
+        #You can specify an integer value from 60 seconds (1 minute) to 1,209,600 seconds (14 days).
+      Tags:
+        - Key: Name
+          Value: !Sub "csexplore-sqs-out-of-stock-report-dlq-${EnvironmentLabel}-${EnvironmentType}.fifo"
+        - Key: bi_category
+          Value: CS Explore
+        - Key: bi_env
+          Value: !Ref EnvironmentType
+        - Key: bi_module
+          Value: back end
+        - Key: bi_project
+          Value: strategic-services
+        - Key: bi_region
+          Value: !Ref EnvironmentRegion
+        - Key: bi_technology
+          Value: SQS
+
+  OutOfStockReportStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub "csexplore-sm-out-of-stock-report-${EnvironmentLabel}-${EnvironmentType}"
+      DefinitionUri: statemachine/out-of-stock-report.asl.json
+      DefinitionSubstitutions:
+        OutOfStockReportFunctionARN: !GetAtt OutOfStockReportFunction.Arn
+        SNSTopicARN: !If [CreateUSResources, !Sub "arn:aws:sns:us-east-1:162030959062:csexplore-report-progress-${EnvironmentType}", !Sub "arn:aws:sns:eu-west-1:162030959062:csexplore-report-progress-${EnvironmentType}-eu"]
+        CurrentEnv: !Sub "${EnvironmentLabel}-${EnvironmentType}"
+      Policies: # Find out more about SAM policy templates: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-templates.html
+        - LambdaInvokePolicy:
+            FunctionName: !Ref OutOfStockReportFunction
+        - Statement:
+          - Sid: SNSPublishMessagePolicy
+            Effect: Allow
+            Action:
+              - "sns:Publish"
+            Resource: 
+              - !Sub "arn:aws:sns:eu-west-1:162030959062:csexplore-report-progress-${EnvironmentType}-eu"
+              - !Sub "arn:aws:sns:us-east-1:162030959062:csexplore-report-progress-${EnvironmentType}"
+
+
+  ExecuteStepFunctionFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: execute-stepfunction/
+      Handler: app.lambda_handler
+      Runtime: python3.9
+      # added per AWS Support
+      Timeout: 900
+      Events:
+        SQSEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt BackEndSQSQueueOutOfStockReport.Arn
+            BatchSize: 1
+            Enabled: true
+      Policies:
+        - Statement:
+          - Sid: AllowExecuteSateMachine
+            Effect: Allow
+            Action:
+              - "states:StartExecution"
+            Resource:
+              - !Ref OutOfStockReportStateMachine
+
+  OutOfStockReportFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 512
+      CodeUri: query_clickhouse/
+      Handler: app.lambda_handler
+      Runtime: python3.9
+      # added per AWS Support
+      Timeout: 900      
+      Architectures:
+        - x86_64
+      VpcConfig:
+        SecurityGroupIds:
+          !FindInMap [
+            EnviornmentMapping,
+            SecurityGroupID,
+            !Ref EnvironmentRegion,
+          ]
+        SubnetIds:
+          !FindInMap [EnviornmentMapping, SubnetIDs, !Ref EnvironmentRegion]
+      Policies:
+        - Statement:
+          - Sid: WriteToS3
+            Effect: Allow
+            Action:
+              - "s3:PutObject"
+              - "s3:PutObjectAcl"
+              - "s3:PutLifecycleConfiguration"
+            Resource:
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-prod/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-prod/*
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-prod/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-prod/*
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-dev/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-dev/*
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-dev/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-dev/*
+        - Statement:
+          - Sid: ReadWriteToS3
+            Effect: Allow
+            Action:
+              - "s3:ListBucket"
+              - "s3:GetObject"
+              - "s3:GetObjectAcl"
+              - "s3:GetObjectTagging"
+            Resource:
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-prod/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-prod/*
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-prod/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-prod/*
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-dev/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-eu-dev/*
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-dev/
+              - arn:aws:s3:::cs-explore-backend-report-bucket-us-dev/*
+        - Statement:
+          - Sid: SQSReceiveMessagePolicy
+            Effect: Allow
+            Action:
+              - "sqs:ReceiveMessage"
+            Resource:
+              - !GetAtt BackEndSQSQueueOutOfStockReport.Arn
+        - Statement:
+          - Sid: AllowDBParams
+            Effect: Allow
+            Action:
+              - "ssm:GetParameters"
+              - "ssm:GetParameter"
+              - "ssm:GetParametersByPath"
+            Resource:
+              - arn:aws:ssm:us-east-1:162030959062:parameter/clickhouse/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/clickhouse/*
+              - arn:aws:ssm:us-east-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/lakehouse/*
+
+Outputs:
+  # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
+  # Find out more about other implicit resources you can reference within SAM
+  # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
+   OutOfStockReportFunction:
+    Description: "OutOfStockReport Lambda Function ARN"
+    Value: !GetAtt OutOfStockReportFunction.Arn
+   OutOfStockReportFunctionIamRole:
+    Description: "Implicit IAM Role created for  OutOfStockReportFunction"
+    Value: !GetAtt  OutOfStockReportFunctionRole.Arn

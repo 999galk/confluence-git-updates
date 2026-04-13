@@ -1,0 +1,288 @@
+/* BEGIN DHI CSS */
+.dhi-container {
+    overflow: hidden;
+    color: #000000;
+}
+
+.dhi-container .panel {
+    background-color: #f8f9fa;
+    border-radius: 10px;
+}
+
+.dhi-container .panel .title {
+    color: #5d5d5d;
+    font-size: 1em;
+    font-weight: normal;
+    text-transform: uppercase;
+}
+
+.dhi-container .panel .score {
+    font-size: 2.5em;
+    font-weight: normal;
+}
+
+.dhi-container .panel .percentage {
+    color: #5d5d5d;
+    font-size: 0.5em;
+    font-weight: normal;
+}
+
+.dhi-chart .below-average,
+.dhi-container .below-average,
+.tab-pane .below-average {
+    color: #f9091f !important;
+}
+
+.tab-pane .below-average::before {
+    display: inline-block;
+    content: "";
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: #f5f5f5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23ff0000' class='bi bi-arrow-down-circle' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8m15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0M8.5 4.5a.5.5 0 0 0-1 0v5.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+    background-position: center;
+    vertical-align: middle;
+}
+
+.indexes-overview .below-average::before {
+    display: inline-block;
+    content: "";
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23ff0000' class='bi bi-arrow-down-circle' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8m15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0M8.5 4.5a.5.5 0 0 0-1 0v5.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+    background-position: center;
+    vertical-align: middle;
+}
+
+.dhi-chart .above-average,
+.dhi-container .above-average,
+.tab-pane .above-average {
+    color: #06882a !important;
+}
+
+.tab-pane .above-average::before {
+    display: inline-block;
+    content: "";
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: #f5f5f5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2306882a' class='bi bi-arrow-up-circle' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8m15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-7.5 3.5a.5.5 0 0 1-1 0V5.707L5.354 7.854a.5.5 0 1 1-.708-.708l3-3a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 5.707z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+    background-position: center;
+    vertical-align: middle;
+}
+
+.indexes-overview .above-average::before {
+    display: inline-block;
+    content: "";
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2306882a' class='bi bi-arrow-up-circle' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8m15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-7.5 3.5a.5.5 0 0 1-1 0V5.707L5.354 7.854a.5.5 0 1 1-.708-.708l3-3a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 5.707z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+    background-position: center;
+    vertical-align: middle;
+}
+
+.dhi-container .indexes-overview>.row>.col-md-6 {
+    border-left: 2px solid #e8e8e8;
+}
+
+.dhi-container .indexes-overview>.col-md-3>div {
+    border-left: 2px solid #e8e8e8;
+    padding-left: 12px;
+}
+
+.dhi-container .indexes-overview .title {
+    color: #5d5d5d;
+    font-size: 1em;
+    text-transform: uppercase;
+}
+
+.dhi-container .indexes-overview .score {
+    color: #000000;
+    font-size: 2em;
+    font-weight: normal;
+}
+
+.dhi-container .indexes-overview .score.average {
+    color: #000000;
+    font-size: 1.5em;
+    font-weight: normal;
+}
+
+.dhi-container .indexes-overview .percentage {
+    color: #5d5d5d;
+    font-size: 0.5em;
+    font-weight: normal;
+}
+
+.dhi-container .indexes-overview .metric {
+    font-size: 0.9em !important;
+}
+
+.dhi-container .panel .progressbar {
+    display: inline;
+    width: 30%;
+}
+
+.dhi-container .radar-chart>.title {
+    color: #000000;
+    font-size: 1.53em;
+}
+
+.dhi-container .radar-chart .your-score i {
+    color: #0175ff;
+}
+
+.dhi-container .radar-chart .industry-average i {
+    color: #28ab0b;
+}
+
+.dhi-container .dhi-chart>.title {
+    color: #000000;
+    font-size: 1.53em;
+}
+
+.dhi-chart .your-score i {
+    color: #0175ff;
+}
+
+.dhi-chart .industry-average i {
+    color: #28ab0b;
+}
+
+.dhi-container .logo {
+    padding-top: 20px;
+}
+
+.dhi-container .title {
+    color: rgb(17, 58, 121);
+    font-size: 1.83em;
+}
+
+.dhi-container .pillar {
+    color: rgb(17, 58, 121);
+    font-size: 1.4em;
+}
+
+.dhi-container .pillar .below-average {
+    color: rgb(249, 9, 31);
+    font-size: 0.8em;
+}
+
+.dhi-container .pillar .above-average {
+    color: rgb(6, 136, 42);
+    font-size: 0.8em;
+}
+
+.dhi-container .metric {
+    color: rgb(17, 58, 121);
+    font-size: 1.2em;
+}
+
+.dhi-container .metric .description {
+    color: rgb(17, 58, 121);
+    font-size: 0.8em;
+}
+
+.dhi-chart .score {
+    color: rgb(17, 58, 121);
+    font-size: 1.4em;
+}
+
+.dhi-chart .metric.above-average {
+    color: rgb(6, 136, 42);
+    font-size: 1.2em
+}
+
+.dhi-chart .metric.below-average {
+    color: rgb(249, 9, 31);
+    font-size: 1.2em
+}
+
+.dhi-chart .chart-container {
+    width: 100%;
+}
+
+.dhi-chart .row.mt-3.mb-3 {
+    margin-top: 30px !important;
+}
+
+.dhi-chart .pillar-name {
+    font-size: 1.2em;
+}
+
+.dhi-chart .pillar-description {
+    font-size: 0.9em;
+    font-weight: normal;
+}
+
+.dhi-chart .introduction-pillar {
+    text-align: center;
+}
+
+.dhi-chart .introduction-pillar>.title {
+    font-size: 1.5em;
+    font-style: bold;
+    text-transform: uppercase;
+}
+
+.dhi-chart .introduction-pillar>.score {
+    font-size: 2.5em;
+    font-style: bold;
+}
+
+.no-gutters {
+    margin: 0;
+    padding: 0;
+}
+
+.no-gutters>.col,
+.no-gutters>[class*=col-] {
+    margin-left: 20px;
+    margin-right: 20px;
+    padding-right: 0;
+    padding-left: 0;
+}
+
+.c3-line {
+    stroke-width: 2px !important;
+}
+
+.dhi-container .navbar {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #e6eAef;
+}
+
+.navbar-nav.ml-auto {
+    margin: auto !important;
+}
+
+.navbar-nav .nav-link.active {
+    background-color: #e6eAef;
+}
+
+input:focus {
+    border-color: #ff7e5f;
+    outline: none;
+    box-shadow: 0 0 5px rgba(255, 126, 95, 0.5);
+}
+
+button:hover {
+    transform: scale(1.05);
+    transition: transform 0.2s ease-in-out;
+}
+
+/* END DHI CSS */

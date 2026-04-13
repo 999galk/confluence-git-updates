@@ -1,0 +1,333 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  sam-tcs-dashboard-v2
+
+  Sample SAM Template for sam-tcs-dashboard
+Parameters:
+  EnvironmentType:
+    Description: The environment Type
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    ConstraintDescription: must be a prod or dev.
+
+  EnvironmentRegion:
+    Description: The environment Type
+    Type: String
+    Default: nv
+    AllowedValues:
+      - nv
+      - ir
+    ConstraintDescription: must be a nv or ir.
+
+  EnvironmentLabel:
+    Description: The environment label
+    Type: String
+    Default: us
+    AllowedValues:
+      - us
+      - eu
+    ConstraintDescription: must be a us or eu.
+
+Mappings:
+  EnviornmentMapping:
+    SecurityGroupID:
+      nv:
+        - sg-0d9a4f8fccb97f596
+      ir:
+        - sg-04402ce54f2d7e62d
+
+    SubnetIDs:
+      nv:
+        - subnet-041d356a468b06f36
+        - subnet-0abacf9b112af8261
+      ir:
+        - subnet-0e85775d21160973d
+        - subnet-0caf9d8a986e873e3
+
+Conditions:
+  CreateUSResources: !Equals [!Ref EnvironmentLabel, "us"]
+
+# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
+Globals:
+  Function:
+    Timeout: 900
+
+Resources:
+  QueryLakehouseFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 2048
+      CodeUri: query_lakehouse/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 900
+      Architectures:
+        - x86_64
+      VpcConfig:
+        SecurityGroupIds:
+          !FindInMap [
+            EnviornmentMapping,
+            SecurityGroupID,
+            !Ref EnvironmentRegion,
+          ]
+        SubnetIds:
+          !FindInMap [EnviornmentMapping, SubnetIDs, !Ref EnvironmentRegion]
+      Policies:
+        - Statement:
+          - Sid: AllowDBParams
+            Effect: Allow
+            Action:
+              - "ssm:GetParameters"
+              - "ssm:GetParameter"
+              - "ssm:GetParametersByPath"
+            Resource:
+              - arn:aws:ssm:us-east-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:us-east-1:162030959062:parameter/csmerch/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/csmerch/*
+        - Statement:
+          - Sid: QueryAthena
+            Effect: Allow
+            Action:
+              - "athena:StartQueryExecution"
+            Resource:
+              - arn:aws:athena:*:162030959062:workgroup/primary
+        - Statement:
+          - Sid: QueryAthena
+            Effect: Allow
+            Action:
+              - "athena:GetQueryExecution"
+            Resource:
+              - arn:aws:athena:*:162030959062:workgroup/primary
+        - Statement:
+          - Sid: WriteToS3
+            Effect: Allow
+            Action:
+              - "s3:PutObject"
+              - "s3:PutObjectAcl"
+              - "s3:PutLifecycleConfiguration"
+              - "s3:ListBucket"
+              - "s3:GetBucketLocation"
+            Resource:
+              - arn:aws:s3:::nv-ss-the-company-store
+              - arn:aws:s3:::nv-ss-the-company-store/
+              - arn:aws:s3:::nv-ss-the-company-store/*
+        - Statement:
+          - Sid: AllowGlue
+            Effect: Allow
+            Action:
+              - "glue:GetTable"
+              - "glue:GetPartition"
+              - "glue:CreateTable"
+              - "glue:GetPartitions"
+              - "glue:GetDatabase"
+            Resource:
+              - arn:aws:glue:us-east-1:162030959062:catalog
+              - arn:aws:glue:us-east-1:162030959062:catalog/*
+              - arn:aws:glue:us-east-1:162030959062:database/default
+              - arn:aws:glue:us-east-1:162030959062:table/default/tcs_views
+              - arn:aws:glue:us-east-1:162030959062:table/default/tcs_views/*
+              - arn:aws:glue:us-east-1:162030959062:table/default/currencies_rates_dict
+              - arn:aws:glue:us-east-1:162030959062:table/default/currencies_rates_dict/*
+  
+  QueryAuroraFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 2048
+      CodeUri: query_aurora/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 900
+      Architectures:
+        - x86_64
+      VpcConfig:
+        SecurityGroupIds:
+          !FindInMap [
+            EnviornmentMapping,
+            SecurityGroupID,
+            !Ref EnvironmentRegion,
+          ]
+        SubnetIds:
+          !FindInMap [EnviornmentMapping, SubnetIDs, !Ref EnvironmentRegion]
+      Policies:
+        - Statement:
+          - Sid: AllowDBParams
+            Effect: Allow
+            Action:
+              - "ssm:GetParameters"
+              - "ssm:GetParameter"
+              - "ssm:GetParametersByPath"
+            Resource:
+              - arn:aws:ssm:us-east-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:us-east-1:162030959062:parameter/csmerch/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/csmerch/*
+        - Statement:
+          - Sid: QueryAthena
+            Effect: Allow
+            Action:
+              - "athena:StartQueryExecution"
+              - "athena:GetQueryExecution"
+              - "athena:GetQueryResults"
+            Resource:
+              - arn:aws:athena:*:162030959062:workgroup/primary
+        - Statement:
+          - Sid: WriteToS3
+            Effect: Allow
+            Action:
+              - "s3:PutObject"
+              - "s3:PutObjectAcl"
+              - "s3:PutLifecycleConfiguration"
+              - "s3:ListBucket"
+              - "s3:GetBucketLocation"
+            Resource:
+              - arn:aws:s3:::nv-ss-the-company-store
+              - arn:aws:s3:::nv-ss-the-company-store/
+              - arn:aws:s3:::nv-ss-the-company-store/*
+        - Statement:
+          - Sid: ReadWriteToS3
+            Effect: Allow
+            Action:
+              - "s3:ListBucket"
+              - "s3:GetObject"
+            Resource:
+              - arn:aws:s3:::nv-ss-the-company-store
+              - arn:aws:s3:::nv-ss-the-company-store/
+              - arn:aws:s3:::nv-ss-the-company-store/*
+              - arn:aws:s3:::nv-ss-dataextract
+              - arn:aws:s3:::nv-ss-dataextract/
+              - arn:aws:s3:::nv-ss-dataextract/*
+        - Statement:
+          - Sid: AllowGlue
+            Effect: Allow
+            Action:
+              - "glue:GetTable"
+              - "glue:GetPartition"
+              - "glue:CreateTable"
+              - "glue:GetPartitions"
+              - "glue:GetDatabase"
+            Resource:
+              - arn:aws:glue:us-east-1:162030959062:catalog
+              - arn:aws:glue:us-east-1:162030959062:catalog/*
+              - arn:aws:glue:us-east-1:162030959062:database/default
+              - arn:aws:glue:us-east-1:162030959062:table/default/tcs_views
+              - arn:aws:glue:us-east-1:162030959062:table/default/tcs_views/*
+              - arn:aws:glue:us-east-1:162030959062:table/default/currencies_rates_dict
+              - arn:aws:glue:us-east-1:162030959062:table/default/currencies_rates_dict/*
+  
+  TruncateAuroraFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      CodeUri: truncate_aurora/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      VpcConfig:
+        SecurityGroupIds:
+          !FindInMap [
+            EnviornmentMapping,
+            SecurityGroupID,
+            !Ref EnvironmentRegion,
+          ]
+        SubnetIds:
+          !FindInMap [EnviornmentMapping, SubnetIDs, !Ref EnvironmentRegion]
+      Policies:
+        - Statement:
+          - Sid: AllowDBParams
+            Effect: Allow
+            Action:
+              - "ssm:GetParameters"
+              - "ssm:GetParameter"
+              - "ssm:GetParametersByPath"
+            Resource:
+              - arn:aws:ssm:us-east-1:162030959062:parameter/csmerch/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/csmerch/*
+
+  RefreshSpiceDataSetFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      CodeUri: refresh-spice-dataset/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      Policies:
+        - Statement:
+          - Sid: CreateIngestion
+            Effect: Allow
+            Action:
+              - "quicksight:CreateIngestion"
+            Resource:
+              - arn:aws:quicksight:*:162030959062:dataset/*/ingestion/*
+  
+  ExecuteStepFunctionFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: execute-stepfunction/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Policies:
+        - Statement:
+          - Sid: AllowExecuteSateMachine
+            Effect: Allow
+            Action:
+              - "states:StartExecution"
+            Resource:
+              - !Ref TcsDashboardStateMachine
+        - Statement:
+          - Sid: ReadWriteToS3
+            Effect: Allow
+            Action:
+              - "s3:ListBucket"
+              - "s3:GetObject"
+            Resource:
+              - arn:aws:s3:::nv-ss-the-company-store/config-json
+              - arn:aws:s3:::nv-ss-the-company-store/config-json/*
+
+  TcsDashboardStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub "tcs-dashboard-sm-v2-${EnvironmentLabel}-${EnvironmentType}"
+      DefinitionUri: statemachine/cs-tcs-dashboard-v2.asl.json
+      DefinitionSubstitutions:
+        QueryLakehouseFunctionArn: !GetAtt QueryLakehouseFunction.Arn
+        QueryAuroraFunctionArn: !GetAtt QueryAuroraFunction.Arn
+        RefreshSpiceDataSetFunctionArn: !GetAtt RefreshSpiceDataSetFunction.Arn
+        TruncateAuroraFunctionArn: !GetAtt TruncateAuroraFunction.Arn
+        ErrorMessageTopicARN:  !If [CreateUSResources, "arn:aws:sns:us-east-1:162030959062:error_alarms", "arn:aws:sns:eu-west-1:162030959062:error_alarms"]
+        CurrentEnv: !Sub "${EnvironmentLabel}-${EnvironmentType}"
+      Policies: # Find out more about SAM policy templates: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-templates.html
+        - LambdaInvokePolicy:
+            FunctionName: !Ref QueryLakehouseFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref QueryAuroraFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref RefreshSpiceDataSetFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref TruncateAuroraFunction
+        - Statement:
+          - Sid: SNSPublishMessagePolicy
+            Effect: Allow
+            Action:
+              - "sns:Publish"
+            Resource: 
+              - !Sub "arn:aws:sns:us-east-1:162030959062:error_alarms"
+              - !Sub "arn:aws:sns:eu-west-1:162030959062:error_alarms"
+
+Outputs:
+  # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
+  # Find out more about other implicit resources you can reference within SAM
+  # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
+   
+  QueryLakehouseFunction:
+    Description: "Query Lakehouse Function ARN"
+    Value: !GetAtt QueryLakehouseFunction.Arn
+  QueryLakehouseFunctionIamRole:
+    Description: "Implicit IAM Role created for Query Lakehouse Function"
+    Value: !GetAtt QueryLakehouseFunctionRole.Arn

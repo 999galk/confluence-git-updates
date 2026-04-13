@@ -1,0 +1,319 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  sam-tcs-dashboard-v2
+
+  Sample SAM Template for sam-tcs-dashboard
+Parameters:
+  EnvironmentType:
+    Description: The environment Type
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    ConstraintDescription: must be a prod or dev.
+
+  EnvironmentRegion:
+    Description: The environment Type
+    Type: String
+    Default: nv
+    AllowedValues:
+      - nv
+      - ir
+    ConstraintDescription: must be a nv or ir.
+
+  EnvironmentLabel:
+    Description: The environment label
+    Type: String
+    Default: us
+    AllowedValues:
+      - us
+      - eu
+    ConstraintDescription: must be a us or eu.
+
+Mappings:
+  EnviornmentMapping:
+    SecurityGroupID:
+      nv:
+        - sg-0d9a4f8fccb97f596
+      ir:
+        - sg-04402ce54f2d7e62d
+
+    SubnetIDs:
+      nv:
+        - subnet-041d356a468b06f36
+        - subnet-0abacf9b112af8261
+      ir:
+        - subnet-0e85775d21160973d
+        - subnet-0caf9d8a986e873e3
+
+Conditions:
+  CreateUSResources: !Equals [!Ref EnvironmentLabel, "us"]
+
+# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
+Globals:
+  Function:
+    Timeout: 900
+
+Resources:
+
+  AthenaToAuroraFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 10240 
+      CodeUri: athena-query-status/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 900
+      Architectures:
+        - x86_64
+      VpcConfig:
+        SecurityGroupIds:
+          !FindInMap [
+            EnviornmentMapping,
+            SecurityGroupID,
+            !Ref EnvironmentRegion,
+          ]
+        SubnetIds:
+          !FindInMap [EnviornmentMapping, SubnetIDs, !Ref EnvironmentRegion]
+      Policies:
+        - Statement:
+          - Sid: ReadWriteToS3
+            Effect: Allow
+            Action:
+              - "s3:ListBucket"
+              - "s3:GetObject"
+            Resource:
+              - arn:aws:s3:::snowflake-adoption-data-internal
+              - arn:aws:s3:::snowflake-adoption-data-internal/*
+        - Statement:
+          - Sid: AllowDBParams
+            Effect: Allow
+            Action:
+              - "ssm:GetParameters"
+              - "ssm:GetParameter"
+              - "ssm:GetParametersByPath"
+            Resource:
+              - arn:aws:ssm:us-east-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/lakehouse/*
+              - arn:aws:ssm:us-east-1:162030959062:parameter/csmerch/*
+              - arn:aws:ssm:eu-west-1:162030959062:parameter/csmerch/*
+        - Statement:
+          - Sid: QueryAthena
+            Effect: Allow
+            Action:
+              - "athena:GetQueryExecution"
+              - "athena:GetQueryResults"
+            Resource:
+              - arn:aws:athena:*:162030959062:workgroup/primary
+      
+  QueryAthenaFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: athena-execute-query/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Policies:
+        - Statement:
+          - Sid: QueryAthena
+            Effect: Allow
+            Action:
+              - "athena:StartQueryExecution"
+            Resource:
+              - arn:aws:athena:*:162030959062:workgroup/primary
+        - Statement:
+          - Sid: AllowGlue
+            Effect: Allow
+            Action:
+              - "glue:GetTable"
+              - "glue:GetPartition"
+              - "glue:CreateTable"
+              - "glue:GetPartitions"
+              - "glue:GetDatabase"
+            Resource:
+              - arn:aws:glue:us-east-1:162030959062:catalog
+              - arn:aws:glue:us-east-1:162030959062:catalog/*
+              - arn:aws:glue:us-east-1:162030959062:database/default
+              - arn:aws:glue:us-east-1:162030959062:table/default/adoption_user_info
+              - arn:aws:glue:us-east-1:162030959062:table/default/adoption_user_info/*
+              - arn:aws:glue:us-east-1:162030959062:table/default/adoption_user_usage
+              - arn:aws:glue:us-east-1:162030959062:table/default/adoption_user_usage/*
+              - arn:aws:glue:eu-west-1:162030959062:catalog
+              - arn:aws:glue:eu-west-1:162030959062:catalog/*
+              - arn:aws:glue:eu-west-1:162030959062:database/default
+              - arn:aws:glue:eu-west-1:162030959062:table/default/adoption_user_info
+              - arn:aws:glue:eu-west-1:162030959062:table/default/adoption_user_info/*
+              - arn:aws:glue:eu-west-1:162030959062:table/default/adoption_user_usage
+              - arn:aws:glue:eu-west-1:162030959062:table/default/adoption_user_usage/*
+        - Statement:
+            - Sid: AllowDBParams
+              Effect: Allow
+              Action:
+                - "ssm:GetParameters"
+                - "ssm:GetParameter"
+                - "ssm:GetParametersByPath"
+              Resource:
+                - arn:aws:ssm:us-east-1:162030959062:parameter/lakehouse/*
+                - arn:aws:ssm:eu-west-1:162030959062:parameter/lakehouse/*
+                - arn:aws:ssm:us-east-1:162030959062:parameter/csmerch/*
+                - arn:aws:ssm:eu-west-1:162030959062:parameter/csmerch/*
+        - Statement:
+          - Sid: WriteToS3
+            Effect: Allow
+            Action:
+              - "s3:PutObject"
+              - "s3:PutObjectAcl"
+              - "s3:PutLifecycleConfiguration"
+              - "s3:ListBucket"
+              - "s3:GetBucketLocation"
+              - "s3:ListBucket"
+              - "s3:GetObject"
+            Resource:
+              - arn:aws:s3:::snowflake-adoption-data-internal
+              - arn:aws:s3:::snowflake-adoption-data-internal/*
+
+  ExecuteStepFunctionFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: execute-stepfunction/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Policies:
+        - Statement:
+          - Sid: AllowExecuteSateMachine
+            Effect: Allow
+            Action:
+              - "states:StartExecution"
+            Resource:
+              - !Ref AdoptionDashboardStateMachine
+        - Statement:
+          - Sid: ReadWriteToS3
+            Effect: Allow
+            Action:
+              - "s3:ListBucket"
+              - "s3:GetObject"
+            Resource:
+              - arn:aws:s3:::snowflake-adoption-data
+              - arn:aws:s3:::snowflake-adoption-data/*
+
+  GlueQueryCrawlerStatusFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256 
+      CodeUri: glue-query-crawler-status/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Policies:
+        - Statement:
+              - Sid: AllowGlueCrawler
+                Effect: Allow
+                Action:
+                  - "glue:GetCrawler"
+                  - "glue:StartCrawler"
+                Resource:
+                  - "*"
+
+  GlueStartCrawlerFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: glue-start-crawler/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Policies:
+        - Statement:
+              - Sid: AllowGlueCrawler
+                Effect: Allow
+                Action:
+                  - "glue:GetCrawler"
+                  - "glue:StartCrawler"
+                Resource:
+                  - "*"
+
+  StartGlueJobFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: glue-job-execute/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      Policies:
+        - Statement:
+          - Sid: AllowGlueStartJob
+            Effect: Allow
+            Action:
+              - "glue:StartJobRun"
+            Resource:
+              - "arn:aws:glue:eu-west-1:162030959062:job/*" 
+     
+  CheckGlueJobStatusFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      MemorySize: 256
+      CodeUri: glue-job-check-status/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      Policies:
+        - Statement:
+          - Sid: AllowGlueStartJob
+            Effect: Allow
+            Action:
+              - "glue:GetJob"
+              - "glue:GetJobRun"
+            Resource:
+              - "arn:aws:glue:eu-west-1:162030959062:job/*"
+
+  AdoptionDashboardStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub "adoption-dashboard-sm-${EnvironmentLabel}-${EnvironmentType}"
+      DefinitionUri: statemachine/adoption-dashboard.asl.json
+      DefinitionSubstitutions:
+        QueryAthenaFunctionArn: !GetAtt QueryAthenaFunction.Arn
+        AthenaToAuroraFunctionArn: !GetAtt AthenaToAuroraFunction.Arn
+        GlueStartCrawlerFunctionArn: !GetAtt GlueStartCrawlerFunction.Arn
+        GlueQueryCrawlerStatusFunctionArn: !GetAtt GlueQueryCrawlerStatusFunction.Arn
+        StartGlueJobFunctionArn: !GetAtt StartGlueJobFunction.Arn
+        CheckGlueJobStatusFunctionArn: !GetAtt CheckGlueJobStatusFunction.Arn
+        ErrorMessageTopicARN:  !If [CreateUSResources, "arn:aws:sns:us-east-1:162030959062:error_alarms", "arn:aws:sns:eu-west-1:162030959062:error_alarms"]
+        CurrentEnv: !Sub "${EnvironmentLabel}-${EnvironmentType}"
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref QueryAthenaFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref AthenaToAuroraFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref GlueStartCrawlerFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref GlueQueryCrawlerStatusFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref StartGlueJobFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CheckGlueJobStatusFunction
+        - Statement:
+          - Sid: SNSPublishMessagePolicy
+            Effect: Allow
+            Action:
+              - "sns:Publish"
+            Resource: 
+              - !Sub "arn:aws:sns:us-east-1:162030959062:error_alarms"
+              - !Sub "arn:aws:sns:eu-west-1:162030959062:error_alarms"
+
+Outputs:
+  # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
+  # Find out more about other implicit resources you can reference within SAM
+  # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
+   
+  AthenaToAuroraFunction:
+    Description: "AthenaToAuroraFunction ARN"
+    Value: !GetAtt AthenaToAuroraFunction.Arn
+  AthenaToAuroraFunctionIamRole:
+    Description: "Implicit IAM Role created for Query Aurora Function"
+    Value: !GetAtt AthenaToAuroraFunctionRole.Arn

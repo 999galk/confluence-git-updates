@@ -1,0 +1,11 @@
+sqlalchemy_clickhouse/LICENSE.txt,sha256=jIupbzUb8iXgc1eEdFoMANm25v2PoU9Z9OrZiDpPnT8,11364
+sqlalchemy_clickhouse/__init__.py,sha256=OahHABRHbNeK9L-X-ed87t-AFuJhO5kDqQxYACuYqwc,121
+sqlalchemy_clickhouse/base.py,sha256=7SSHa2BzWAwrxFe4EaZWbMHlxtDznO1wfPdTGfkHp_g,10281
+sqlalchemy_clickhouse/connector.py,sha256=vG3vQzvvz5by1J1evbF2pAwr7Dv8mhmJ-A_o6grz5Pk,11681
+sqlalchemy_clickhouse/example.py,sha256=ylUKTblB3b2RM7rXNLY1hZuT0ZVbY3YCy_2nb9mgVSk,621
+sqlalchemy_clickhouse-0.1.5.post0.dist-info/licenses/LICENSE.txt,sha256=jIupbzUb8iXgc1eEdFoMANm25v2PoU9Z9OrZiDpPnT8,11364
+sqlalchemy_clickhouse-0.1.5.post0.dist-info/METADATA,sha256=EifaSsRdvD0qtp0ClcgQbHXTJAUITt8dxxemAMHxfmM,2336
+sqlalchemy_clickhouse-0.1.5.post0.dist-info/WHEEL,sha256=SmOxYU7pzNKBqASvQJ7DjX3XGUF92lrGhMb3R6_iiqI,91
+sqlalchemy_clickhouse-0.1.5.post0.dist-info/entry_points.txt,sha256=wgOUHbx0_8bRujrWlMcTDRicVkFsC8XuJniU5G1QlDY,62
+sqlalchemy_clickhouse-0.1.5.post0.dist-info/top_level.txt,sha256=ly8EcQq-uJARWT7f4m5-yhThpyAMRyuknSSqct7sU7A,22
+sqlalchemy_clickhouse-0.1.5.post0.dist-info/RECORD,,

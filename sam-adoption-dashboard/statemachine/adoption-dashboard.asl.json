@@ -1,0 +1,391 @@
+{
+    "Comment": "A state machine that handles the benchmarking requests.",
+    "StartAt": "ErrorHandler",
+    "States": {
+        "ErrorHandler": {
+            "Type": "Parallel",
+            "Branches": [
+                {
+                    "StartAt": "Iterate over records",
+                    "States": {
+                        "Iterate over records": {
+                            "Type": "Map",
+                            "MaxConcurrency": 1,
+                            "ItemsPath": "$.Input.records",
+                            "Parameters": {
+                                "record.$": "$$.Map.Item.Value",
+                                "region.$": "$.Input.region",
+                                "glueJobFormatFile.$": "$.Input.glueJobFormatFile",
+                                "glueJobWriteAurora.$": "$.Input.glueJobWriteAurora",
+                                "runGlueJob.$": "$.Input.runGlueJob",
+                                "runGlueCrawler.$": "$.Input.runGlueCrawler",
+                                "auroraDb.$": "$.Input.auroraDb",
+                                "destS3Bucket.$": "$.Input.destS3Bucket",
+                                "athenaDb.$": "$.Input.athenaDb",
+                                "queryAthena.$": "$.Input.queryAthena"
+                            },
+                            "Iterator": {
+                                "StartAt": "Choice Run Glue Job",
+                                "States": {
+                                    "Choice Run Glue Job": {
+                                        "Type": "Choice",
+                                        "Choices": [
+                                            {
+                                                "Variable": "$.runGlueJob",
+                                                "BooleanEquals": true,
+                                                "Next": "Start Glue Job"
+                                            },
+                                            {
+                                                "Variable": "$.runGlueJob",
+                                                "BooleanEquals": false,
+                                                "Next": "Choice Run Glue Crawler"
+                                            }
+                                        ]
+                                    },
+                                    "Start Glue Job": {
+                                        "Type": "Task",
+                                        "Resource": "${StartGlueJobFunctionArn}",
+                                        "Parameters": {
+                                            "region.$": "$.region",
+                                            "record.$": "$.record",
+                                            "glueJobName.$": "$.glueJobFormatFile",
+                                            "destS3Bucket.$": "$.destS3Bucket"
+                                        },
+                                        "ResultPath": "$.Input.Glue.JobRunId",
+                                        "Next": "Wait 2 mins for Glue Job"
+                                    },
+                                    "Wait 2 mins for Glue Job": {
+                                        "Type": "Wait",
+                                        "Seconds": 120,
+                                        "Next": "Get Glue Job Status"
+                                    },
+                                    "Get Glue Job Status": {
+                                        "Type": "Task",
+                                        "Resource": "${CheckGlueJobStatusFunctionArn}",
+                                        "Parameters": {
+                                            "region.$": "$.region",
+                                            "glueJobName.$": "$.glueJobFormatFile",
+                                            "glueJobRunId.$": "$.Input.Glue.JobRunId"
+                                        },
+                                        "ResultPath": "$.Input.GlueJob.Status",
+                                        "Next": "Check Glue Job Status"
+                                    },
+                                    "Check Glue Job Status": {
+                                        "Type": "Choice",
+                                        "Choices": [
+                                            {
+                                                "Or": [
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "FAILED"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "ERROR"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "TIMEOUT"
+                                                    }
+                                                ],
+                                                "Next": "Query Failed"
+                                            },
+                                            {
+                                                "Or": [
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "RUNNING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "STARTING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "STOPPING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "STOPPED"
+                                                    }
+                                                ],
+                                                "Next": "Wait 2 mins for Glue Job"
+                                            },
+                                            {
+                                                "Variable": "$.Input.GlueJob.Status",
+                                                "StringEquals": "SUCCEEDED",
+                                                "Next": "Choice Run Glue Crawler"
+                                            }
+                                        ]
+                                    },
+                                    "Choice Run Glue Crawler": {
+                                        "Type": "Choice",
+                                        "Choices": [
+                                            {
+                                                "Variable": "$.runGlueCrawler",
+                                                "BooleanEquals": true,
+                                                "Next": "Start Glue Crawler"
+                                            },
+                                            {
+                                                "Variable": "$.runGlueCrawler",
+                                                "BooleanEquals": false,
+                                                "Next": "Choice Query Athena"
+                                            }
+                                        ]
+                                    },
+                                    "Start Glue Crawler": {
+                                        "Type": "Task",
+                                        "Resource": "${GlueStartCrawlerFunctionArn}",
+                                        "Parameters": {
+                                            "record.$": "$.record",
+                                            "region.$": "$.region"
+                                        },
+                                        "ResultPath": "$.Input.GlueCrawler",
+                                        "Next": "Wait 60 secs for Crawler to complete"
+                                    },
+                                    "Wait 60 secs for Crawler to complete": {
+                                        "Type": "Wait",
+                                        "Seconds": 60,
+                                        "Next": "Get Crawler Status"
+                                    },
+                                    "Get Crawler Status": {
+                                        "Type": "Task",
+                                        "Resource": "${GlueQueryCrawlerStatusFunctionArn}",
+                                        "Parameters": {
+                                            "record.$": "$.record",
+                                            "region.$": "$.region"
+                                        },
+                                        "ResultPath": "$.Input.GlueCrawler",
+                                        "Next": "Check Crawler Status"
+                                    },
+                                    "Check Crawler Status": {
+                                        "Type": "Choice",
+                                        "Choices": [
+                                            {
+                                                "Or": [
+                                                    {
+                                                        "Variable": "$.Input.GlueCrawler.Status",
+                                                        "StringEquals": "RUNNING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueCrawler.Status",
+                                                        "StringEquals": "STOPPING"
+                                                    }
+                                                ],
+                                                "Next": "Wait 60 secs for Crawler to complete"
+                                            },
+                                            {
+                                                "Variable": "$.Input.GlueCrawler.Status",
+                                                "StringEquals": "READY",
+                                                "Next": "Choice Query Athena"
+                                            }
+                                        ]
+                                    },
+                                    "Choice Query Athena": {
+                                        "Type": "Choice",
+                                        "Choices": [
+                                            {
+                                                "Variable": "$.queryAthena",
+                                                "BooleanEquals": false,
+                                                "Next": "End State"
+                                            }
+                                        ],
+                                        "Default": "Query Athena"
+                                    },
+                                    "Query Athena": {
+                                        "Type": "Task",
+                                        "Resource": "${QueryAthenaFunctionArn}",
+                                        "Parameters": {
+                                            "region.$": "$.region",
+                                            "record.$": "$.record",
+                                            "athenaDb.$": "$.athenaDb",
+                                            "destS3Bucket.$": "$.destS3Bucket"
+                                        },
+                                        "ResultPath": "$.Input.Athena",
+                                        "Next": "Wait 90 sec for Athena Query"
+                                    },
+                                    "Wait 90 sec for Athena Query": {
+                                        "Type": "Wait",
+                                        "Seconds": 90,
+                                        "Next": "Get Athena Query Status"
+                                    },
+                                    "Get Athena Query Status": {
+                                        "Type": "Task",
+                                        "Resource": "${AthenaToAuroraFunctionArn}",
+                                        "Parameters": {
+                                            "region.$": "$.region",
+                                            "QueryExecutionId.$": "$.Input.Athena.QueryExecutionId"
+                                        },
+                                        "ResultPath": "$.Input.Athena.Status",
+                                        "Next": "Check Athena Query Status"
+                                    },
+                                    "Check Athena Query Status": {
+                                        "Type": "Choice",
+                                        "Choices": [
+                                            {
+                                                "Or": [
+                                                    {
+                                                        "Variable": "$.Input.Athena.Status",
+                                                        "StringEquals": "FAILED"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.Athena.Status",
+                                                        "StringEquals": "CANCELED"
+                                                    }
+                                                ],
+                                                "Next": "Query Failed"
+                                            },
+                                            {
+                                                "Or": [
+                                                    {
+                                                        "Variable": "$.Input.Athena.Status",
+                                                        "StringEquals": "RUNNING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.Athena.Status",
+                                                        "StringEquals": "QUEUED"
+                                                    }
+                                                ],
+                                                "Next": "Wait 90 sec for Athena Query"
+                                            },
+                                            {
+                                                "Variable": "$.Input.Athena.Status",
+                                                "StringEquals": "SUCCEEDED",
+                                                "Next": "Start Glue Job Write Aurora"
+                                            }
+                                        ]
+                                    },
+                                    "Start Glue Job Write Aurora": {
+                                        "Type": "Task",
+                                        "Resource": "${StartGlueJobFunctionArn}",
+                                        "Parameters": {
+                                            "region.$": "$.region",
+                                            "QueryExecutionId.$": "$.Input.Athena.QueryExecutionId",
+                                            "auroraDb.$": "$.auroraDb",
+                                            "record.$": "$.record",
+                                            "destS3Bucket.$": "$.destS3Bucket",
+                                            "glueJobName.$": "$.glueJobWriteAurora"
+                                        },
+                                        "ResultPath": "$.Input.Glue.JobRunId",
+                                        "Next": "Wait 2 mins for Glue Job Write Aurora"
+                                    },
+                                    "Wait 2 mins for Glue Job Write Aurora": {
+                                        "Type": "Wait",
+                                        "Seconds": 120,
+                                        "Next": "Get Glue Job Status Write Aurora"
+                                    },
+                                    "Get Glue Job Status Write Aurora": {
+                                        "Type": "Task",
+                                        "Resource": "${CheckGlueJobStatusFunctionArn}",
+                                        "Parameters": {
+                                            "region.$": "$.region",
+                                            "glueJobName.$": "$.glueJobWriteAurora",
+                                            "glueJobRunId.$": "$.Input.Glue.JobRunId"
+                                        },
+                                        "ResultPath": "$.Input.GlueJob.Status",
+                                        "Next": "Check Glue Job Status Write Aurora"
+                                    },
+                                    "Check Glue Job Status Write Aurora": {
+                                        "Type": "Choice",
+                                        "Choices": [
+                                            {
+                                                "Or": [
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "FAILED"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "ERROR"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "TIMEOUT"
+                                                    }
+                                                ],
+                                                "Next": "Query Failed"
+                                            },
+                                            {
+                                                "Or": [
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "RUNNING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "STARTING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "STOPPING"
+                                                    },
+                                                    {
+                                                        "Variable": "$.Input.GlueJob.Status",
+                                                        "StringEquals": "STOPPED"
+                                                    }
+                                                ],
+                                                "Next": "Wait 2 mins for Glue Job Write Aurora"
+                                            },
+                                            {
+                                                "Variable": "$.Input.GlueJob.Status",
+                                                "StringEquals": "SUCCEEDED",
+                                                "Next": "End State"
+                                            }
+                                        ]
+                                    },
+                                    "Query Failed": {
+                                        "Type": "Fail"
+                                    },
+                                    "End State": {
+                                        "Type": "Pass",
+                                        "End": true
+                                    }
+                                }
+                            },
+                            "ResultPath": "$.Input.Results",
+                            "End": true
+                        }
+                    }
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "Add SNS Error Message"
+                }
+            ],
+            "Next": "Job Succeeded"
+        },
+        "Add SNS Error Message": {
+            "Type": "Pass",
+            "Result": "Task Failed",
+            "ResultPath": "$.Input.message",
+            "Next": "Send Error Message"
+        },
+        "Send Error Message": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+                "TopicArn": "${ErrorMessageTopicARN}",
+                "Subject": "${CurrentEnv} : Adoption dashboard update process failed",
+                "Message.$": "$",
+                "MessageAttributes": {
+                    "Percentage": {
+                        "DataType": "Number",
+                        "StringValue": "-1"
+                    }
+                }
+            },
+            "Next": "Fail Workflow"
+        },
+        "Fail Workflow": {
+            "Type": "Fail"
+        },
+        "Job Succeeded": {
+            "Type": "Succeed"
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "projectId": "1699",
+    "environment": "prod",
+    "region": "us",
+    "regionUnstripted": "us",
+    "sqlQueries": [
+        "SELECT distinct cvar from views array join(`custom_vars_session.key`) as cvar where project_id in ({projectId}) and session_date >= {startDate} and session_date <= {endDate} limit {limit} SETTINGS distributed_group_by_no_merge = 0"
+    ],
+    "startTime": "2024-03-02T00:00:00.000Z",
+    "endTime": "2024-03-12T23:59:59.999Z",
+    "application": "da_data_request",
+    "reportId": "jesse.brown@contentsquare.com-1710272965737",
+    "limit": 10000
+}

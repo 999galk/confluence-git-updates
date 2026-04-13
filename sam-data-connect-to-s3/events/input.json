@@ -1,0 +1,10 @@
+{
+    "s3Bucket": "heap-rs3-nyl",
+    "organizeData": true,
+    "environment": "dev",
+    "region":"us",
+    "runGlueJob": true,
+    "glueJobName": "data-connect-avro-to-csv-transform",
+    "startDate":"",
+    "DeduplicateData":true
+}
